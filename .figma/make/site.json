@@ -1,0 +1,10 @@
+{
+  "description": "Connecte étudiants et entreprises pour stages d'été et PFE avec un score d'IA qui évalue la compatibilité des CV aux offres publiées.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -1,0 +1,664 @@
+import { authorize, createToken, publicUser } from "./auth"
+import {
+  createObjectId,
+  getDb,
+  isObjectId,
+  resetDb,
+  saveDb,
+} from "./db"
+import {
+  getFile,
+  resetFiles,
+  storeFile,
+  validatePdf,
+} from "./files"
+
+const json = (status, body) => ({ status, body })
+const message = (status, value) => json(status, { message: value })
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const nowIso = () => new Date().toISOString()
+const isAvailable = (internship) =>
+  internship.status === "active" &&
+  new Date(internship.deadline).getTime() >= Date.now()
+
+const companySummary = (company) => ({
+  _id: company._id,
+  fullName: company.fullName,
+  companyProfile: {
+    companyName: company.companyProfile.companyName,
+  },
+})
+
+function withAuth(headers, roles) {
+  return authorize(headers, roles)
+}
+
+function queryValue(query, key) {
+  if (query instanceof URLSearchParams) return query.get(key) || ""
+  return query?.[key] ?? ""
+}
+
+function formValue(body, key) {
+  return body instanceof FormData ? body.get(key) : body?.[key]
+}
+
+function internshipValidationError(field, text) {
+  return message(400, `Internship validation failed: ${field}: ${text}`)
+}
+
+async function register(body = {}) {
+  const { fullName, email, password, role, companyProfile } = body
+  if (!fullName || !email || !password || !role) {
+    return message(400, "Tous les champs obligatoires doivent être remplis.")
+  }
+  if (!["student", "company"].includes(role)) {
+    return message(400, "Rôle invalide.")
+  }
+  if (
+    role === "company" &&
+    (!companyProfile?.companyName ||
+      !String(companyProfile.companyName).trim())
+  ) {
+    return message(400, "Le nom de l'entreprise est obligatoire.")
+  }
+
+  const normalizedName = String(fullName).trim()
+  if (normalizedName.length < 2 || normalizedName.length > 100) {
+    return message(
+      400,
+      "User validation failed: fullName: Le nom complet doit contenir entre 2 et 100 caractères.",
+    )
+  }
+  if (String(password).length < 8) {
+    return message(
+      400,
+      "User validation failed: password: Le mot de passe doit contenir au moins 8 caractères.",
+    )
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase()
+  if (!normalizedEmail || normalizedEmail.length > 254) {
+    return message(
+      400,
+      "User validation failed: email: L'adresse email ne peut pas dépasser 254 caractères.",
+    )
+  }
+  const db = getDb()
+  if (db.users.some((user) => user.email === normalizedEmail)) {
+    return message(409, "Cette adresse email est déjà utilisée.")
+  }
+
+  const date = nowIso()
+  const user = {
+    _id: createObjectId(),
+    fullName: normalizedName,
+    email: normalizedEmail,
+    password: String(password),
+    role,
+    ...(role === "student"
+      ? { studentProfile: { currentCv: null, skills: [] } }
+      : {
+          companyProfile: {
+            companyName: String(companyProfile.companyName).trim(),
+            sector: "",
+            size: "",
+            city: "",
+            website: "",
+            description: "",
+            logoPath: "",
+          },
+        }),
+    isActive: true,
+    createdAt: date,
+    updatedAt: date,
+  }
+  db.users.push(user)
+  saveDb()
+  return json(201, {
+    message: "Compte créé avec succès.",
+    token: createToken(user),
+    user: publicUser(user),
+  })
+}
+
+function login(body = {}) {
+  const { email, password } = body
+  if (!email || !password) {
+    return message(400, "Email et mot de passe obligatoires.")
+  }
+  const normalizedEmail = String(email).trim().toLowerCase()
+  const user = getDb().users.find((item) => item.email === normalizedEmail)
+  if (!user || user.password !== String(password)) {
+    return message(401, "Email ou mot de passe incorrect.")
+  }
+  if (!user.isActive) {
+    return message(403, "Ce compte est désactivé.")
+  }
+  return json(200, {
+    message: "Connexion réussie.",
+    token: createToken(user),
+    user: publicUser(user),
+  })
+}
+
+function listInternships(query, headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+
+  const durationUnit = String(queryValue(query, "durationUnit")).trim()
+  if (durationUnit && !["week", "month"].includes(durationUnit)) {
+    return message(400, "Unité de durée invalide.")
+  }
+
+  const parseDuration = (key, errorMessage) => {
+    const raw = queryValue(query, key)
+    if (raw === "") return { value: null }
+    const value = Number(raw)
+    if (!Number.isFinite(value) || value < 1) {
+      return { error: message(400, errorMessage) }
+    }
+    return { value }
+  }
+  const minimum = parseDuration(
+    "minDuration",
+    "Durée minimale invalide.",
+  )
+  if (minimum.error) return minimum.error
+  const maximum = parseDuration(
+    "maxDuration",
+    "Durée maximale invalide.",
+  )
+  if (maximum.error) return maximum.error
+
+  const type = String(queryValue(query, "type")).trim().toLowerCase()
+  const city = String(queryValue(query, "city")).trim().toLowerCase()
+  const domain = String(queryValue(query, "domain")).trim().toLowerCase()
+  const skills = String(queryValue(query, "skills"))
+    .split(",")
+    .map((skill) => skill.trim().toLowerCase())
+    .filter(Boolean)
+
+  const db = getDb()
+  const filtered = db.internships
+    .filter(isAvailable)
+    .filter(
+      (item) =>
+        (!type || item.type.toLowerCase() === type) &&
+        (!city || item.city.toLowerCase().includes(city)) &&
+        (!domain || item.domain.toLowerCase() === domain) &&
+        (!durationUnit || item.durationUnit === durationUnit) &&
+        (minimum.value === null || item.durationValue >= minimum.value) &&
+        (maximum.value === null || item.durationValue <= maximum.value) &&
+        (!skills.length ||
+          skills.every((skill) =>
+            item.requiredSkills.some(
+              (required) => required.toLowerCase() === skill,
+            ),
+          )),
+    )
+    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
+
+  const parsedPage = Number.parseInt(queryValue(query, "page"), 10)
+  const currentPage =
+    Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1
+  const parsedLimit = Number.parseInt(queryValue(query, "limit"), 10)
+  const pageSize = Math.min(
+    50,
+    Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 9),
+  )
+  const totalItems = filtered.length
+  const totalPages = Math.ceil(totalItems / pageSize)
+  const start = (currentPage - 1) * pageSize
+  const internships = filtered.slice(start, start + pageSize).map((item) => {
+    const company = db.users.find((user) => user._id === item.company)
+    return { ...clone(item), company: companySummary(company) }
+  })
+
+  return json(200, {
+    internships,
+    pagination: { currentPage, pageSize, totalItems, totalPages },
+  })
+}
+
+function listCompanyInternships(headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const db = getDb()
+  const internships = db.internships
+    .filter((item) => item.company === auth.user._id)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map((item) => ({
+      ...clone(item),
+      applicationCount: db.applications.filter(
+        (application) => application.internship === item._id,
+      ).length,
+    }))
+  return json(200, { internships })
+}
+
+function createInternship(body = {}, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const required = [
+    "title",
+    "description",
+    "type",
+    "domain",
+    "city",
+    "durationValue",
+    "durationUnit",
+    "deadline",
+  ]
+  if (required.some((field) => !body[field])) {
+    return message(400, "Veuillez remplir tous les champs obligatoires.")
+  }
+
+  const deadline = new Date(body.deadline)
+  if (!Number.isFinite(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+    return message(400, "La date limite doit être une date future valide.")
+  }
+  const title = String(body.title).trim()
+  if (title.length < 3 || title.length > 150) {
+    return internshipValidationError(
+      "title",
+      "Le titre doit contenir entre 3 et 150 caractères.",
+    )
+  }
+  const durationValue = Number(body.durationValue)
+  if (!Number.isFinite(durationValue) || durationValue < 1) {
+    return internshipValidationError(
+      "durationValue",
+      "La durée doit être supérieure ou égale à 1.",
+    )
+  }
+  if (!["week", "month"].includes(body.durationUnit)) {
+    return internshipValidationError(
+      "durationUnit",
+      "Unité de durée invalide.",
+    )
+  }
+  const description = String(body.description).trim()
+  const type = String(body.type).trim()
+  const domain = String(body.domain).trim()
+  const city = String(body.city).trim()
+  if (!description) {
+    return internshipValidationError(
+      "description",
+      "La description est obligatoire.",
+    )
+  }
+  if (!type) {
+    return internshipValidationError("type", "Le type est obligatoire.")
+  }
+  if (!domain) {
+    return internshipValidationError("domain", "Le domaine est obligatoire.")
+  }
+  if (!city) {
+    return internshipValidationError("city", "La ville est obligatoire.")
+  }
+
+  const date = nowIso()
+  const internship = {
+    _id: createObjectId(),
+    company: auth.user._id,
+    title,
+    description,
+    missions: Array.isArray(body.missions) ? body.missions.map(String) : [],
+    requirements: Array.isArray(body.requirements)
+      ? body.requirements.map(String)
+      : [],
+    requiredSkills: Array.isArray(body.requiredSkills)
+      ? body.requiredSkills.map(String)
+      : [],
+    type,
+    domain,
+    city,
+    durationValue,
+    durationUnit: body.durationUnit,
+    deadline: deadline.toISOString(),
+    status: "active",
+    publishedAt: date,
+    createdAt: date,
+    updatedAt: date,
+  }
+  getDb().internships.push(internship)
+  saveDb()
+  return json(201, {
+    message: "Offre publiée avec succès.",
+    internship: clone(internship),
+  })
+}
+
+function getInternship(id, headers) {
+  const auth = withAuth(headers, ["student", "company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  if (!isObjectId(id)) return message(400, "Identifiant invalide.")
+  const db = getDb()
+  const internship = db.internships.find((item) => item._id === id)
+  if (!internship) return message(404, "Offre introuvable.")
+  if (
+    auth.user.role === "company" &&
+    internship.company !== auth.user._id
+  ) {
+    return message(403, "Vous ne pouvez pas consulter cette offre.")
+  }
+  if (auth.user.role === "student" && !isAvailable(internship)) {
+    return message(404, "Cette offre n'est plus disponible.")
+  }
+  const company = db.users.find((user) => user._id === internship.company)
+  return json(200, {
+    internship: {
+      ...clone(internship),
+      company: companySummary(company),
+    },
+  })
+}
+
+async function uploadProfileCv(body, headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const file = formValue(body, "cv")
+  const error = await validatePdf(file, {
+    requiredMessage: "Veuillez sélectionner un fichier PDF.",
+  })
+  if (error) return message(error.status, error.message)
+
+  const uploadedAt = nowIso()
+  const storagePath = `profile-cvs/${auth.user._id}/${createObjectId()}.pdf`
+  const metadata = {
+    storagePath,
+    originalName: file.name,
+    mimeType: "application/pdf",
+    size: file.size,
+    uploadedAt,
+  }
+  auth.user.studentProfile.currentCv = metadata
+  auth.user.updatedAt = uploadedAt
+  storeFile(storagePath, file)
+  saveDb()
+  return json(200, {
+    message: "CV enregistré avec succès.",
+    cv: {
+      originalName: metadata.originalName,
+      size: metadata.size,
+      uploadedAt,
+    },
+  })
+}
+
+async function createApplication(body, headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const internshipId = formValue(body, "internshipId")
+  if (!internshipId) {
+    return message(400, "Identifiant de l'offre obligatoire.")
+  }
+  if (!isObjectId(internshipId)) return message(400, "Identifiant invalide.")
+
+  const db = getDb()
+  const internship = db.internships.find((item) => item._id === internshipId)
+  if (!internship) return message(404, "Offre introuvable.")
+  if (!isAvailable(internship)) {
+    return message(400, "Cette offre n'accepte plus de candidatures.")
+  }
+  if (
+    db.applications.some(
+      (item) =>
+        item.student === auth.user._id && item.internship === internshipId,
+    )
+  ) {
+    return message(409, "Vous avez déjà postulé à cette offre.")
+  }
+
+  const file = formValue(body, "cv")
+  let cvSnapshot
+  if (file instanceof Blob && file.size > 0) {
+    const error = await validatePdf(file, {
+      requiredMessage: "Veuillez d'abord déposer un CV ou joindre un autre CV.",
+    })
+    if (error) return message(error.status, error.message)
+    const storagePath = `application-cvs/${auth.user._id}/${createObjectId()}.pdf`
+    storeFile(storagePath, file)
+    cvSnapshot = {
+      storagePath,
+      originalName: file.name,
+      mimeType: "application/pdf",
+      size: file.size,
+      source: "other",
+    }
+  } else {
+    const currentCv = auth.user.studentProfile?.currentCv
+    if (!currentCv) {
+      return message(
+        400,
+        "Veuillez d'abord déposer un CV ou joindre un autre CV.",
+      )
+    }
+    cvSnapshot = {
+      storagePath: currentCv.storagePath,
+      originalName: currentCv.originalName,
+      mimeType: currentCv.mimeType,
+      size: currentCv.size,
+      source: "profile",
+    }
+  }
+
+  const date = nowIso()
+  const application = {
+    _id: createObjectId(),
+    student: auth.user._id,
+    internship: internship._id,
+    company: internship.company,
+    cvSnapshot,
+    status: "pending",
+    statusHistory: [
+      {
+        status: "pending",
+        changedAt: date,
+        changedBy: auth.user._id,
+      },
+    ],
+    appliedAt: date,
+    statusUpdatedAt: date,
+    createdAt: date,
+    updatedAt: date,
+  }
+  db.applications.push(application)
+  saveDb()
+  return json(201, {
+    message: "Candidature envoyée avec succès.",
+    application: clone(application),
+  })
+}
+
+function listStudentApplications(headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const db = getDb()
+  const applications = db.applications
+    .filter((item) => item.student === auth.user._id)
+    .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt))
+    .map((item) => {
+      const internship = db.internships.find(
+        (offer) => offer._id === item.internship,
+      )
+      const company = db.users.find((user) => user._id === item.company)
+      return {
+        ...clone(item),
+        internship: {
+          _id: internship._id,
+          title: internship.title,
+          city: internship.city,
+          type: internship.type,
+          durationValue: internship.durationValue,
+          durationUnit: internship.durationUnit,
+          status: internship.status,
+          deadline: internship.deadline,
+        },
+        company: companySummary(company),
+      }
+    })
+  return json(200, { applications })
+}
+
+function listCompanyApplications(query, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const internshipId = String(queryValue(query, "internshipId"))
+  if (internshipId && !isObjectId(internshipId)) {
+    return message(400, "Identifiant invalide.")
+  }
+  const db = getDb()
+  const applications = db.applications
+    .filter(
+      (item) =>
+        item.company === auth.user._id &&
+        (!internshipId || item.internship === internshipId),
+    )
+    .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt))
+    .map((item) => {
+      const student = db.users.find((user) => user._id === item.student)
+      const internship = db.internships.find(
+        (offer) => offer._id === item.internship,
+      )
+      return {
+        ...clone(item),
+        student: {
+          _id: student._id,
+          fullName: student.fullName,
+          email: student.email,
+          studentProfile: {
+            skills: clone(student.studentProfile?.skills || []),
+          },
+        },
+        internship: {
+          _id: internship._id,
+          title: internship.title,
+          city: internship.city,
+          type: internship.type,
+          durationValue: internship.durationValue,
+          durationUnit: internship.durationUnit,
+        },
+      }
+    })
+  return json(200, { applications })
+}
+
+function applicationCv(id, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  if (!isObjectId(id)) return message(400, "Identifiant invalide.")
+  const application = getDb().applications.find((item) => item._id === id)
+  if (!application) return message(404, "Candidature introuvable.")
+  if (application.company !== auth.user._id) {
+    return message(403, "Vous n'avez pas accès à ce CV.")
+  }
+  const url = URL.createObjectURL(getFile(application.cvSnapshot.storagePath))
+  setTimeout(() => URL.revokeObjectURL(url), 300_000)
+  return json(200, { url, expiresIn: 300 })
+}
+
+function preselectApplication(id, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  if (!isObjectId(id)) return message(400, "Identifiant invalide.")
+  const application = getDb().applications.find((item) => item._id === id)
+  if (!application) return message(404, "Candidature introuvable.")
+  if (application.company !== auth.user._id) {
+    return message(403, "Vous ne pouvez pas modifier cette candidature.")
+  }
+  if (application.status !== "pending") {
+    return message(
+      400,
+      "Seules les candidatures en attente peuvent être présélectionnées.",
+    )
+  }
+  const date = nowIso()
+  application.status = "preselected"
+  application.statusUpdatedAt = date
+  application.updatedAt = date
+  application.statusHistory.push({
+    status: "preselected",
+    changedAt: date,
+    changedBy: auth.user._id,
+  })
+  saveDb()
+  return json(200, {
+    message: "Candidat présélectionné avec succès.",
+    application: clone(application),
+  })
+}
+
+async function route({ method, path, body, query, headers }) {
+  if (method === "GET" && path === "/") {
+    return json(200, {
+      message: "Bienvenue sur l'API myTern !",
+      status: "running",
+    })
+  }
+  if (method === "POST" && path === "/api/auth/register") {
+    return register(body)
+  }
+  if (method === "POST" && path === "/api/auth/login") {
+    return login(body)
+  }
+  if (method === "POST" && path === "/api/auth/logout") {
+    const auth = withAuth(headers)
+    if (auth.error) return message(auth.error.status, auth.error.message)
+    return message(
+      200,
+      "Déconnexion effectuée. Supprimez le token côté client.",
+    )
+  }
+  if (method === "GET" && path === "/api/internships") {
+    return listInternships(query, headers)
+  }
+  if (method === "GET" && path === "/api/internships/mine") {
+    return listCompanyInternships(headers)
+  }
+  if (method === "POST" && path === "/api/internships") {
+    return createInternship(body, headers)
+  }
+  const internshipMatch = path.match(/^\/api\/internships\/([^/]+)$/)
+  if (method === "GET" && internshipMatch) {
+    return getInternship(internshipMatch[1], headers)
+  }
+  if (method === "POST" && path === "/api/cv") {
+    return uploadProfileCv(body, headers)
+  }
+  if (method === "POST" && path === "/api/applications") {
+    return createApplication(body, headers)
+  }
+  if (method === "GET" && path === "/api/applications/student") {
+    return listStudentApplications(headers)
+  }
+  if (method === "GET" && path === "/api/applications/company") {
+    return listCompanyApplications(query, headers)
+  }
+  const cvMatch = path.match(/^\/api\/applications\/([^/]+)\/cv$/)
+  if (method === "GET" && cvMatch) {
+    return applicationCv(cvMatch[1], headers)
+  }
+  const preselectMatch = path.match(
+    /^\/api\/applications\/([^/]+)\/preselect$/,
+  )
+  if (method === "PATCH" && preselectMatch) {
+    return preselectApplication(preselectMatch[1], headers)
+  }
+  return message(404, "Route introuvable.")
+}
+
+const wait = () =>
+  new Promise((resolve) =>
+    setTimeout(resolve, 300 + Math.floor(Math.random() * 301)),
+  )
+
+export async function handleMockRequest(request) {
+  await wait()
+  return route(request)
+}
+
+export function resetMockDb() {
+  resetFiles()
+  return resetDb()
+}

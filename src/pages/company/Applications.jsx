@@ -1,0 +1,142 @@
+import { useState } from "react"
+import { Link } from "react-router"
+import {
+  getCompanyApplications,
+  preselectApplication,
+} from "../../services/applicationService"
+import { getCompanyOffers } from "../../services/offerService"
+import useFetch from "../../hooks/useFetch"
+import PageHeader from "../../components/common/PageHeader"
+import Card from "../../components/common/Card"
+import Avatar from "../../components/common/Avatar"
+import Button from "../../components/common/Button"
+import Skeleton from "../../components/common/Skeleton"
+import EmptyState from "../../components/common/EmptyState"
+import StatusBadge from "../../components/applications/StatusBadge"
+import Toast from "../../components/common/Toast"
+import { formatDate } from "../../utils/helpers"
+
+export default function Applications() {
+  const [internshipId, setInternshipId] = useState("")
+  const [toast, setToast] = useState("")
+  const { data, loading, error, retry } = useFetch(
+    () => getCompanyApplications(internshipId),
+    [internshipId],
+  )
+  const { data: offers } = useFetch(getCompanyOffers, [])
+
+  const shortlist = async (id) => {
+    try {
+      const response = await preselectApplication(id)
+      setToast(response.message)
+      setTimeout(() => setToast(""), 3000)
+      retry()
+    } catch (err) {
+      setToast(err.message)
+      setTimeout(() => setToast(""), 3000)
+    }
+  }
+
+  return (
+    <div className="page-shell page-content">
+      <PageHeader
+        eyebrow="Les personnes derrière les CV"
+        title="Candidatures"
+        description="Filtrez par offre, consultez le CV et présélectionnez les candidatures en attente."
+        action={
+          <label className="grid gap-2 text-sm font-semibold">
+            Offre
+            <select
+              className="h-12 min-w-56 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--papier)] px-4"
+              value={internshipId}
+              onChange={(event) => setInternshipId(event.target.value)}
+            >
+              <option value="">Toutes les offres</option>
+              {offers?.map((offer) => (
+                <option key={offer._id} value={offer._id}>
+                  {offer.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+      />
+      {error && (
+        <p className="rounded-2xl bg-[var(--corail-soft)] p-4 text-[var(--danger)]">
+          {error}
+        </p>
+      )}
+      {loading ? (
+        <Skeleton className="h-96" />
+      ) : data?.length ? (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[820px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--olive-muted)]">
+                {["Candidat", "Offre", "Date", "Statut", "Action"].map(
+                  (label) => (
+                    <th key={label} className="p-4">
+                      {label}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((application) => (
+                <tr
+                  key={application._id}
+                  className="border-b border-[var(--border)] transition hover:bg-[var(--creme)] last:border-0"
+                >
+                  <td className="p-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={application.student.fullName} />
+                      <div>
+                        <strong className="block text-sm">
+                          {application.student.fullName}
+                        </strong>
+                        <span className="text-xs text-[var(--olive-muted)]">
+                          {application.student.email}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="p-4 text-sm">
+                    {application.internship.title}
+                  </td>
+                  <td className="p-4 text-sm text-[var(--olive-muted)]">
+                    {formatDate(application.appliedAt)}
+                  </td>
+                  <td className="p-4">
+                    <StatusBadge status={application.status} />
+                  </td>
+                  <td className="p-4">
+                    <div className="flex gap-2">
+                      <Link to={`/entreprise/candidatures/${application._id}`}>
+                        <Button variant="soft">Consulter</Button>
+                      </Link>
+                      {application.status === "pending" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => shortlist(application._id)}
+                        >
+                          Présélectionner
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      ) : (
+        <EmptyState
+          title="Aucune candidature reçue"
+          text="Les candidatures apparaîtront ici dès qu'un étudiant postulera."
+        />
+      )}
+      <Toast message={toast} />
+    </div>
+  )
+}

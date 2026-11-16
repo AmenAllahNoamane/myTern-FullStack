@@ -1,0 +1,109 @@
+import { useState } from "react"
+import { ArrowLeft, Send } from "lucide-react"
+import { Link, useParams } from "react-router"
+import { getOfferById } from "../../services/offerService"
+import useFetch from "../../hooks/useFetch"
+import Badge from "../../components/common/Badge"
+import Button from "../../components/common/Button"
+import Card from "../../components/common/Card"
+import Skeleton from "../../components/common/Skeleton"
+import Toast from "../../components/common/Toast"
+import OfferDetailsPanel from "../../components/offers/OfferDetailsPanel"
+import ApplyModal from "../../components/applications/ApplyModal"
+
+export default function OfferDetails() {
+  const { id } = useParams()
+  const { data: offer, loading, error } = useFetch(() => getOfferById(id), [id])
+  const [applyOpen, setApplyOpen] = useState(false)
+  const [toast, setToast] = useState("")
+
+  if (loading)
+    return (
+      <div className="page-shell page-content">
+        <Skeleton className="h-[70vh]" />
+      </div>
+    )
+  if (error)
+    return (
+      <div className="page-shell page-content">
+        <p className="rounded-2xl bg-[var(--corail-soft)] p-4 text-[var(--danger)]">
+          {error}
+        </p>
+      </div>
+    )
+
+  const companyName =
+    offer.company?.companyProfile?.companyName ||
+    offer.company?.fullName ||
+    "Entreprise"
+
+  return (
+    <div className="page-shell page-content">
+      <Link
+        to="/etudiant/offres"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--olive-muted)]"
+      >
+        <ArrowLeft size={17} />
+        Toutes les offres
+      </Link>
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <div>
+          <Card className="mb-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[var(--r-md)] bg-[var(--figue)] font-title text-lg font-extrabold text-[var(--papier)]">
+                {companyName.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="flex-1">
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <Badge variant="secondary">{offer.type}</Badge>
+                  <Badge variant="neutral">{offer.domain}</Badge>
+                  <Badge
+                    variant={offer.status === "active" ? "primary" : "neutral"}
+                  >
+                    {offer.status === "active" ? "Active" : "Clôturée"}
+                  </Badge>
+                </div>
+                <h1 className="font-title mb-2 text-3xl font-extrabold">
+                  {offer.title}
+                </h1>
+                <p className="mb-0 font-bold text-[var(--olive-muted)]">
+                  {companyName}
+                </p>
+              </div>
+            </div>
+          </Card>
+          <OfferDetailsPanel offer={offer} />
+        </div>
+        <aside className="sticky top-6">
+          <Card>
+            <p className="eyebrow">Candidature</p>
+            <h2 className="font-title text-xl font-extrabold">
+              Cette mission vous intéresse ?
+            </h2>
+            <p className="text-sm text-[var(--olive-muted)]">
+              Utilisez votre CV de profil ou joignez un autre PDF.
+            </p>
+            <Button
+              variant="secondary"
+              className="w-full"
+              icon={Send}
+              onClick={() => setApplyOpen(true)}
+            >
+              Postuler maintenant
+            </Button>
+          </Card>
+        </aside>
+      </div>
+      <ApplyModal
+        offer={offer}
+        open={applyOpen}
+        onClose={() => setApplyOpen(false)}
+        onSuccess={() => {
+          setToast("Candidature envoyée avec succès.")
+          setTimeout(() => setToast(""), 3000)
+        }}
+      />
+      <Toast message={toast} />
+    </div>
+  )
+}
