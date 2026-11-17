@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { getOffers } from "../../services/offerService"
 import useFetch from "../../hooks/useFetch"
+import useDebouncedValue from "../../hooks/useDebouncedValue"
+import useAppliedOffers from "../../hooks/useAppliedOffers"
 import PageHeader from "../../components/common/PageHeader"
 import OfferFilters from "../../components/offers/OfferFilters"
 import OfferCard from "../../components/offers/OfferCard"
@@ -22,19 +24,22 @@ const initialFilters = {
 
 export default function Offers() {
   const [filters, setFilters] = useState(initialFilters)
+  // Attendre la fin de la saisie avant d'interroger l'API.
+  const query = useDebouncedValue(filters)
   const { data, loading, error } = useFetch(
-    () => getOffers(filters),
+    () => getOffers(query),
     [
-      filters.type,
-      filters.city,
-      filters.domain,
-      filters.durationUnit,
-      filters.minDuration,
-      filters.maxDuration,
-      filters.skills,
-      filters.page,
+      query.type,
+      query.city,
+      query.domain,
+      query.durationUnit,
+      query.minDuration,
+      query.maxDuration,
+      query.skills,
+      query.page,
     ],
   )
+  const { applied } = useAppliedOffers()
   const offers = data?.internships || []
   const pagination = data?.pagination
   const updateFilters = (next) => setFilters({ ...next, page: 1 })
@@ -70,7 +75,11 @@ export default function Offers() {
           </p>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {offers.map((offer) => (
-              <OfferCard key={offer._id} offer={offer} />
+              <OfferCard
+                key={offer._id}
+                offer={offer}
+                applied={Boolean(applied[offer._id])}
+              />
             ))}
           </div>
           <Pagination

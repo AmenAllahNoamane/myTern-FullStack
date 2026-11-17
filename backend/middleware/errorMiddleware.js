@@ -4,7 +4,10 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === "MulterError") {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
-        message: "Le fichier dépasse la taille maximale autorisée de 5 Mo.",
+        message:
+          err.field === "avatar"
+            ? "L'image dépasse la taille maximale autorisée de 2 Mo."
+            : "Le fichier dépasse la taille maximale autorisée de 5 Mo.",
       });
     }
 

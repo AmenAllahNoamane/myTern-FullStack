@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
+const { createSignedUrl } = require("../utils/storage");
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -110,6 +111,19 @@ const login = async (req, res, next) => {
 
     const token = generateToken(user);
 
+    // Photo de profil affichée dans la navigation (lien valable 24 h).
+    let avatarUrl = "";
+    if (user.studentProfile?.avatarPath) {
+      try {
+        avatarUrl = await createSignedUrl(
+          user.studentProfile.avatarPath,
+          60 * 60 * 24
+        );
+      } catch (error) {
+        console.error("Lien photo indisponible :", error.message);
+      }
+    }
+
     return res.status(200).json({
       message: "Connexion réussie.",
       token,
@@ -118,6 +132,7 @@ const login = async (req, res, next) => {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        avatarUrl,
       },
     });
   } catch (error) {

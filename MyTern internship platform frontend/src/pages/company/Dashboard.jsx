@@ -98,7 +98,10 @@ export default function Dashboard() {
               >
                 <td className="p-4">
                   <div className="flex items-center gap-3">
-                    <Avatar name={application.student.fullName} />
+                    <Avatar
+                      name={application.student.fullName}
+                      src={application.student.avatarUrl}
+                    />
                     <strong className="text-sm">
                       {application.student.fullName}
                     </strong>

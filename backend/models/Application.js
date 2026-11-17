@@ -38,6 +38,17 @@ const cvSnapshotSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Lettre de motivation jointe à la candidature (selon l'offre).
+const coverLetterSnapshotSchema = new mongoose.Schema(
+  {
+    storagePath: { type: String, required: true, trim: true },
+    originalName: { type: String, required: true, trim: true },
+    mimeType: { type: String, required: true, enum: ["application/pdf"] },
+    size: { type: Number, required: true, min: 1 },
+  },
+  { _id: false }
+);
+
 // Un élément de l'historique des statuts.
 const statusHistorySchema = new mongoose.Schema(
   {
@@ -94,6 +105,11 @@ const applicationSchema = new mongoose.Schema(
     cvSnapshot: {
       type: cvSnapshotSchema,
       required: true,
+    },
+
+    coverLetterSnapshot: {
+      type: coverLetterSnapshotSchema,
+      default: undefined,
     },
 
     status: {

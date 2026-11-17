@@ -79,7 +79,7 @@ export default function AppLayout({ role, nav }) {
           to={`${root}/profil`}
           className="mb-2 flex items-center gap-3 rounded-2xl p-3 transition hover:bg-[var(--figue-soft)]"
         >
-          <Avatar name={user?.fullName} />
+          <Avatar name={user?.fullName} src={user?.avatarUrl} />
           <div className="min-w-0 flex-1">
             <strong className="block truncate text-sm">{user?.fullName}</strong>
             <span className="text-xs text-[var(--olive-muted)]">

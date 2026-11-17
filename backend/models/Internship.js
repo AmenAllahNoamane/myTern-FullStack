@@ -77,6 +77,13 @@ const internshipSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Lettre de motivation : non demandée, facultative ou obligatoire.
+    coverLetter: {
+      type: String,
+      enum: ["none", "optional", "required"],
+      default: "optional",
+    },
+
     // Une offre est active par défaut à sa publication.
     status: {
       type: String,

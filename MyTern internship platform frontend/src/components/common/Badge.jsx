@@ -5,6 +5,7 @@ const variants = {
   secondary: "bg-[var(--corail-soft)] text-[var(--corail-hover)]",
   ai: "badge-ai",
   neutral: "badge-neutral",
+  success: "bg-[var(--success-soft)] text-[var(--success)]",
 }
 
 export default function Badge({

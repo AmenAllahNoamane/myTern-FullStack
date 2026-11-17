@@ -19,7 +19,14 @@ const initial = {
   requiredSkills: "",
   requirements: "",
   missions: "",
+  coverLetter: "optional",
 }
+
+const coverLetterOptions = [
+  { value: "none", label: "Non demandée" },
+  { value: "optional", label: "Facultative" },
+  { value: "required", label: "Obligatoire" },
+]
 
 export default function OfferForm() {
   const navigate = useNavigate()
@@ -43,6 +50,7 @@ export default function OfferForm() {
         durationValue: Number(form.durationValue),
         durationUnit: form.durationUnit,
         deadline: form.deadline,
+        coverLetter: form.coverLetter,
         missions: form.missions
           .split("\n")
           .map((item) => item.trim())
@@ -163,6 +171,37 @@ export default function OfferForm() {
               onChange={set("requirements")}
             />
           </label>
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-semibold">
+              Lettre de motivation
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {coverLetterOptions.map((option) => (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-center gap-2 rounded-[var(--r-sm)] border p-3 text-sm font-semibold ${
+                    form.coverLetter === option.value
+                      ? "border-[var(--figue)] bg-[var(--figue-soft)]"
+                      : "border-[var(--border)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="coverLetter"
+                    value={option.value}
+                    checked={form.coverLetter === option.value}
+                    onChange={set("coverLetter")}
+                    className="accent-[var(--figue)]"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            <small className="text-[var(--olive-muted)]">
+              Si elle est obligatoire, l'étudiant ne pourra pas postuler sans
+              joindre sa lettre (PDF).
+            </small>
+          </fieldset>
           {error && (
             <p className="mb-0 rounded-xl bg-[var(--corail-soft)] p-3 text-sm text-[var(--danger)]">
               {error}

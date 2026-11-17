@@ -10,6 +10,7 @@ const {
   getMyApplications,
   getCompanyApplications,
   getApplicationCv,
+  getApplicationCoverLetter,
   preselectApplication,
 } = require("../controllers/applicationController");
 
@@ -19,7 +20,10 @@ router.use(protect);
 router.post(
   "/",
   authorize("student"),
-  upload.single("cv"),
+  upload.fields([
+    { name: "cv", maxCount: 1 },
+    { name: "coverLetter", maxCount: 1 },
+  ]),
   createApplication
 );
 
@@ -36,10 +40,17 @@ router.get(
   getCompanyApplications
 );
 
+// Fichiers : l'entreprise destinataire ou l'étudiant auteur.
 router.get(
   "/:id/cv",
-  authorize("company"),
+  authorize("company", "student"),
   getApplicationCv
+);
+
+router.get(
+  "/:id/cover-letter",
+  authorize("company", "student"),
+  getApplicationCoverLetter
 );
 
 router.patch(

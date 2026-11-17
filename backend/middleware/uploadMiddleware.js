@@ -20,7 +20,7 @@ const upload = multer({
   fileFilter,
   limits: {
     fileSize: maxSize,
-    files: 1,
+    files: 2,
   },
 });
 

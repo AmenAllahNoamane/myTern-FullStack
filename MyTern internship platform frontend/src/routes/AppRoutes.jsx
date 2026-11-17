@@ -56,6 +56,10 @@ export const router = createBrowserRouter([
             path: "candidatures",
             lazy: lazy(() => import("../pages/student/Applications")),
           },
+          {
+            path: "candidatures/:id",
+            lazy: lazy(() => import("../pages/student/ApplicationDetails")),
+          },
         ],
       },
     ],

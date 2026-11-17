@@ -19,6 +19,7 @@ import { formatDate } from "../../utils/helpers"
 export default function Applications() {
   const [internshipId, setInternshipId] = useState("")
   const [toast, setToast] = useState("")
+  const [toastVariant, setToastVariant] = useState("success")
   const { data, loading, error, retry } = useFetch(
     () => getCompanyApplications(internshipId),
     [internshipId],
@@ -28,10 +29,12 @@ export default function Applications() {
   const shortlist = async (id) => {
     try {
       const response = await preselectApplication(id)
+      setToastVariant("success")
       setToast(response.message)
       setTimeout(() => setToast(""), 3000)
       retry()
     } catch (err) {
+      setToastVariant("error")
       setToast(err.message)
       setTimeout(() => setToast(""), 3000)
     }
@@ -90,7 +93,10 @@ export default function Applications() {
                 >
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <Avatar name={application.student.fullName} />
+                      <Avatar
+                        name={application.student.fullName}
+                        src={application.student.avatarUrl}
+                      />
                       <div>
                         <strong className="block text-sm">
                           {application.student.fullName}
@@ -136,7 +142,7 @@ export default function Applications() {
           text="Les candidatures apparaîtront ici dès qu'un étudiant postulera."
         />
       )}
-      <Toast message={toast} />
+      <Toast message={toast} variant={toastVariant} />
     </div>
   )
 }

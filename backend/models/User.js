@@ -45,6 +45,17 @@ const studentProfileSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Chemin de la photo de profil dans Supabase Storage.
+    avatarPath: { type: String, trim: true, default: "" },
+    phone: { type: String, trim: true, maxlength: 20, default: "" },
+    address: { type: String, trim: true, maxlength: 200, default: "" },
+    city: { type: String, trim: true, maxlength: 80, default: "" },
+    birthDate: { type: Date, default: null },
+    university: { type: String, trim: true, maxlength: 150, default: "" },
+    studyLevel: { type: String, trim: true, maxlength: 80, default: "" },
+    fieldOfStudy: { type: String, trim: true, maxlength: 120, default: "" },
+    linkedinUrl: { type: String, trim: true, maxlength: 200, default: "" },
+    bio: { type: String, trim: true, maxlength: 600, default: "" },
   },
   { _id: false }
 );

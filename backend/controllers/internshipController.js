@@ -4,6 +4,31 @@ const escapeRegex = (value) => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
+// Variantes accentuées : "securite" doit trouver "Sécurité" et inversement.
+const ACCENT_CLASSES = {
+  a: "[aàâäáã]",
+  c: "[cç]",
+  e: "[eéèêë]",
+  i: "[iîïí]",
+  o: "[oôöóõ]",
+  u: "[uùûüú]",
+  y: "[yÿ]",
+};
+
+// Recherche partielle, insensible à la casse et aux accents.
+const looseRegex = (value) => {
+  const pattern = value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .split("")
+    .map((char) => ACCENT_CLASSES[char] || escapeRegex(char))
+    .join("");
+
+  return new RegExp(pattern, "i");
+};
+
 // POST /api/internships
 // Réservé aux entreprises.
 const createInternship = async (req, res, next) => {
@@ -20,7 +45,14 @@ const createInternship = async (req, res, next) => {
       durationValue,
       durationUnit,
       deadline,
+      coverLetter = "optional",
     } = req.body;
+
+    if (!["none", "optional", "required"].includes(coverLetter)) {
+      return res.status(400).json({
+        message: "Option de lettre de motivation invalide.",
+      });
+    }
 
     if (
       !title ||
@@ -58,6 +90,7 @@ const createInternship = async (req, res, next) => {
       durationValue,
       durationUnit,
       deadline: parsedDeadline,
+      coverLetter,
       status: "active",
       publishedAt: new Date(),
     });
@@ -103,8 +136,8 @@ const getInternships = async (req, res, next) => {
       filter.city = new RegExp(escapeRegex(city.trim()), "i");
     }
 
-    if (domain) {
-      filter.domain = new RegExp(`^${escapeRegex(domain.trim())}$`, "i");
+    if (domain && domain.trim()) {
+      filter.domain = looseRegex(domain);
     }
 
     if (durationUnit) {
@@ -147,11 +180,10 @@ const getInternships = async (req, res, next) => {
         .map((skill) => skill.trim())
         .filter(Boolean);
 
+      // L'offre doit contenir toutes les compétences saisies.
       if (skillList.length > 0) {
         filter.requiredSkills = {
-          $in: skillList.map(
-            (skill) => new RegExp(`^${escapeRegex(skill)}$`, "i")
-          ),
+          $all: skillList.map(looseRegex),
         };
       }
     }

@@ -1,8 +1,9 @@
 import { useState } from "react"
-import { ArrowLeft, Send } from "lucide-react"
+import { ArrowLeft, CheckCircle2, Send } from "lucide-react"
 import { Link, useParams } from "react-router"
 import { getOfferById } from "../../services/offerService"
 import useFetch from "../../hooks/useFetch"
+import useAppliedOffers from "../../hooks/useAppliedOffers"
 import Badge from "../../components/common/Badge"
 import Button from "../../components/common/Button"
 import Card from "../../components/common/Card"
@@ -16,8 +17,10 @@ export default function OfferDetails() {
   const { data: offer, loading, error } = useFetch(() => getOfferById(id), [id])
   const [applyOpen, setApplyOpen] = useState(false)
   const [toast, setToast] = useState("")
+  const { applied, loading: appliedLoading, markApplied } = useAppliedOffers()
+  const application = applied[id]
 
-  if (loading)
+  if (loading || appliedLoading)
     return (
       <div className="page-shell page-content">
         <Skeleton className="h-[70vh]" />
@@ -75,23 +78,46 @@ export default function OfferDetails() {
           <OfferDetailsPanel offer={offer} />
         </div>
         <aside className="sticky top-6">
-          <Card>
-            <p className="eyebrow">Candidature</p>
-            <h2 className="font-title text-xl font-extrabold">
-              Cette mission vous intéresse ?
-            </h2>
-            <p className="text-sm text-[var(--olive-muted)]">
-              Utilisez votre CV de profil ou joignez un autre PDF.
-            </p>
-            <Button
-              variant="secondary"
-              className="w-full"
-              icon={Send}
-              onClick={() => setApplyOpen(true)}
-            >
-              Postuler maintenant
-            </Button>
-          </Card>
+          {application ? (
+            <Card>
+              <p className="eyebrow">Candidature</p>
+              <div className="mb-3 flex items-center gap-2 text-[var(--success)]">
+                <CheckCircle2 size={22} />
+                <h2 className="font-title mb-0 text-xl font-extrabold">
+                  Déjà postulé
+                </h2>
+              </div>
+              <p className="text-sm text-[var(--olive-muted)]">
+                Vous avez postulé à cette offre
+                {application.appliedAt &&
+                  ` le ${new Date(application.appliedAt).toLocaleDateString("fr-TN")}`}
+                . Suivez son avancement dans vos candidatures.
+              </p>
+              <Link to="/etudiant/candidatures">
+                <Button variant="soft" className="w-full">
+                  Voir mes candidatures
+                </Button>
+              </Link>
+            </Card>
+          ) : (
+            <Card>
+              <p className="eyebrow">Candidature</p>
+              <h2 className="font-title text-xl font-extrabold">
+                Cette mission vous intéresse ?
+              </h2>
+              <p className="text-sm text-[var(--olive-muted)]">
+                Utilisez votre CV de profil ou joignez un autre PDF.
+              </p>
+              <Button
+                variant="secondary"
+                className="w-full"
+                icon={Send}
+                onClick={() => setApplyOpen(true)}
+              >
+                Postuler maintenant
+              </Button>
+            </Card>
+          )}
         </aside>
       </div>
       <ApplyModal
@@ -99,6 +125,7 @@ export default function OfferDetails() {
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
         onSuccess={() => {
+          markApplied(id)
           setToast("Candidature envoyée avec succès.")
           setTimeout(() => setToast(""), 3000)
         }}

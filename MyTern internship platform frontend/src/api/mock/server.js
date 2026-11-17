@@ -16,6 +16,13 @@ import {
 const json = (status, body) => ({ status, body })
 const message = (status, value) => json(status, { message: value })
 const clone = (value) => JSON.parse(JSON.stringify(value))
+// Minuscules sans accents, pour une recherche tolérante.
+const normalize = (value) =>
+  String(value)
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
 const nowIso = () => new Date().toISOString()
 const isAvailable = (internship) =>
   internship.status === "active" &&
@@ -172,10 +179,10 @@ function listInternships(query, headers) {
 
   const type = String(queryValue(query, "type")).trim().toLowerCase()
   const city = String(queryValue(query, "city")).trim().toLowerCase()
-  const domain = String(queryValue(query, "domain")).trim().toLowerCase()
+  const domain = normalize(queryValue(query, "domain"))
   const skills = String(queryValue(query, "skills"))
     .split(",")
-    .map((skill) => skill.trim().toLowerCase())
+    .map(normalize)
     .filter(Boolean)
 
   const db = getDb()
@@ -185,14 +192,14 @@ function listInternships(query, headers) {
       (item) =>
         (!type || item.type.toLowerCase() === type) &&
         (!city || item.city.toLowerCase().includes(city)) &&
-        (!domain || item.domain.toLowerCase() === domain) &&
+        (!domain || normalize(item.domain).includes(domain)) &&
         (!durationUnit || item.durationUnit === durationUnit) &&
         (minimum.value === null || item.durationValue >= minimum.value) &&
         (maximum.value === null || item.durationValue <= maximum.value) &&
         (!skills.length ||
           skills.every((skill) =>
-            item.requiredSkills.some(
-              (required) => required.toLowerCase() === skill,
+            item.requiredSkills.some((required) =>
+              normalize(required).includes(skill),
             ),
           )),
     )
@@ -297,6 +304,11 @@ function createInternship(body = {}, headers) {
     return internshipValidationError("city", "La ville est obligatoire.")
   }
 
+  const coverLetter = body.coverLetter || "optional"
+  if (!["none", "optional", "required"].includes(coverLetter)) {
+    return message(400, "Option de lettre de motivation invalide.")
+  }
+
   const date = nowIso()
   const internship = {
     _id: createObjectId(),
@@ -316,6 +328,7 @@ function createInternship(body = {}, headers) {
     durationValue,
     durationUnit: body.durationUnit,
     deadline: deadline.toISOString(),
+    coverLetter,
     status: "active",
     publishedAt: date,
     createdAt: date,
@@ -386,6 +399,148 @@ async function uploadProfileCv(body, headers) {
   })
 }
 
+const PROFILE_FIELDS = [
+  "phone",
+  "address",
+  "city",
+  "university",
+  "studyLevel",
+  "fieldOfStudy",
+  "linkedinUrl",
+  "bio",
+]
+
+function mockAvatarUrl(profile) {
+  if (!profile?.avatarPath) return ""
+  const file = getFile(profile.avatarPath)
+  return file ? URL.createObjectURL(file) : ""
+}
+
+function serializeProfile(user) {
+  const profile = user.studentProfile || {}
+  const cv = profile.currentCv
+  const fields = Object.fromEntries(
+    PROFILE_FIELDS.map((field) => [field, profile[field] || ""]),
+  )
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    avatarUrl: mockAvatarUrl(profile),
+    studentProfile: {
+      ...fields,
+      birthDate: profile.birthDate || null,
+      skills: clone(profile.skills || []),
+      currentCv: cv
+        ? {
+            originalName: cv.originalName,
+            size: cv.size,
+            uploadedAt: cv.uploadedAt,
+          }
+        : null,
+    },
+  }
+}
+
+function getProfile(headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  return json(200, { profile: serializeProfile(auth.user) })
+}
+
+function updateProfile(body = {}, headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const user = auth.user
+  user.studentProfile = user.studentProfile || {}
+  const profile = user.studentProfile
+
+  if (body.fullName !== undefined) {
+    const fullName = String(body.fullName).trim()
+    if (fullName.length < 2 || fullName.length > 100) {
+      return message(
+        400,
+        "Le nom complet doit contenir entre 2 et 100 caractères.",
+      )
+    }
+    user.fullName = fullName
+  }
+  PROFILE_FIELDS.forEach((field) => {
+    if (body[field] !== undefined) profile[field] = String(body[field]).trim()
+  })
+  if (profile.phone && !/^\+?[0-9 ]{8,20}$/.test(profile.phone)) {
+    return message(
+      400,
+      "Numéro de téléphone invalide (8 à 20 chiffres, + autorisé).",
+    )
+  }
+  if (profile.linkedinUrl && !/^https?:\/\/\S+$/i.test(profile.linkedinUrl)) {
+    return message(
+      400,
+      "Le lien LinkedIn doit commencer par http:// ou https://.",
+    )
+  }
+  if (body.birthDate !== undefined) {
+    const date = body.birthDate ? new Date(body.birthDate) : null
+    if (date && (!Number.isFinite(date.getTime()) || date >= new Date())) {
+      return message(400, "Date de naissance invalide.")
+    }
+    profile.birthDate = date ? date.toISOString() : null
+  }
+  if (body.skills !== undefined) {
+    const list = Array.isArray(body.skills)
+      ? body.skills
+      : String(body.skills).split(",")
+    profile.skills = [
+      ...new Set(list.map((skill) => String(skill).trim()).filter(Boolean)),
+    ].slice(0, 30)
+  }
+  user.updatedAt = nowIso()
+  saveDb()
+  return json(200, {
+    message: "Profil mis à jour avec succès.",
+    profile: serializeProfile(user),
+  })
+}
+
+function uploadAvatar(body, headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const file = formValue(body, "avatar")
+  if (!(file instanceof Blob) || !file.size) {
+    return message(400, "Veuillez sélectionner une image.")
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return message(
+      400,
+      "Format d'image non pris en charge (JPEG, PNG ou WebP).",
+    )
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    return message(400, "L'image dépasse la taille maximale autorisée de 2 Mo.")
+  }
+  const storagePath = `avatars/${auth.user._id}/${createObjectId()}`
+  storeFile(storagePath, file)
+  auth.user.studentProfile = auth.user.studentProfile || {}
+  auth.user.studentProfile.avatarPath = storagePath
+  saveDb()
+  return json(200, {
+    message: "Photo de profil mise à jour.",
+    avatarUrl: mockAvatarUrl(auth.user.studentProfile),
+  })
+}
+
+function profileCv(headers) {
+  const auth = withAuth(headers, ["student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const cv = auth.user.studentProfile?.currentCv
+  if (!cv) return message(404, "Aucun CV enregistré sur votre profil.")
+  const url = URL.createObjectURL(getFile(cv.storagePath))
+  setTimeout(() => URL.revokeObjectURL(url), 300_000)
+  return json(200, { url, expiresIn: 300 })
+}
+
 async function createApplication(body, headers) {
   const auth = withAuth(headers, ["student"])
   if (auth.error) return message(auth.error.status, auth.error.message)
@@ -408,6 +563,28 @@ async function createApplication(body, headers) {
     )
   ) {
     return message(409, "Vous avez déjà postulé à cette offre.")
+  }
+
+  const letterRule = internship.coverLetter || "optional"
+  const letterFile = formValue(body, "coverLetter")
+  const hasLetter = letterFile instanceof Blob && letterFile.size > 0
+  if (letterRule === "required" && !hasLetter) {
+    return message(400, "Cette offre exige une lettre de motivation (PDF).")
+  }
+  let coverLetterSnapshot
+  if (hasLetter && letterRule !== "none") {
+    const error = await validatePdf(letterFile, {
+      requiredMessage: "Cette offre exige une lettre de motivation (PDF).",
+    })
+    if (error) return message(error.status, error.message)
+    const storagePath = `application-letters/${auth.user._id}/${createObjectId()}.pdf`
+    storeFile(storagePath, letterFile)
+    coverLetterSnapshot = {
+      storagePath,
+      originalName: letterFile.name,
+      mimeType: "application/pdf",
+      size: letterFile.size,
+    }
   }
 
   const file = formValue(body, "cv")
@@ -450,6 +627,7 @@ async function createApplication(body, headers) {
     internship: internship._id,
     company: internship.company,
     cvSnapshot,
+    ...(coverLetterSnapshot && { coverLetterSnapshot }),
     status: "pending",
     statusHistory: [
       {
@@ -490,10 +668,13 @@ function listStudentApplications(headers) {
           title: internship.title,
           city: internship.city,
           type: internship.type,
+          domain: internship.domain,
           durationValue: internship.durationValue,
           durationUnit: internship.durationUnit,
           status: internship.status,
           deadline: internship.deadline,
+          requiredSkills: clone(internship.requiredSkills || []),
+          coverLetter: internship.coverLetter || "optional",
         },
         company: companySummary(company),
       }
@@ -527,8 +708,15 @@ function listCompanyApplications(query, headers) {
           _id: student._id,
           fullName: student.fullName,
           email: student.email,
+          avatarUrl: mockAvatarUrl(student.studentProfile),
           studentProfile: {
             skills: clone(student.studentProfile?.skills || []),
+            ...Object.fromEntries(
+              PROFILE_FIELDS.map((field) => [
+                field,
+                student.studentProfile?.[field] || "",
+              ]),
+            ),
           },
         },
         internship: {
@@ -544,16 +732,40 @@ function listCompanyApplications(query, headers) {
   return json(200, { applications })
 }
 
+// L'entreprise destinataire ou l'étudiant auteur de la candidature.
+const canAccessFiles = (application, user) =>
+  (user.role === "student" ? application.student : application.company) ===
+  user._id
+
 function applicationCv(id, headers) {
-  const auth = withAuth(headers, ["company"])
+  const auth = withAuth(headers, ["company", "student"])
   if (auth.error) return message(auth.error.status, auth.error.message)
   if (!isObjectId(id)) return message(400, "Identifiant invalide.")
   const application = getDb().applications.find((item) => item._id === id)
   if (!application) return message(404, "Candidature introuvable.")
-  if (application.company !== auth.user._id) {
+  if (!canAccessFiles(application, auth.user)) {
     return message(403, "Vous n'avez pas accès à ce CV.")
   }
   const url = URL.createObjectURL(getFile(application.cvSnapshot.storagePath))
+  setTimeout(() => URL.revokeObjectURL(url), 300_000)
+  return json(200, { url, expiresIn: 300 })
+}
+
+function applicationCoverLetter(id, headers) {
+  const auth = withAuth(headers, ["company", "student"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  if (!isObjectId(id)) return message(400, "Identifiant invalide.")
+  const application = getDb().applications.find((item) => item._id === id)
+  if (!application) return message(404, "Candidature introuvable.")
+  if (!canAccessFiles(application, auth.user)) {
+    return message(403, "Vous n'avez pas accès à cette lettre.")
+  }
+  if (!application.coverLetterSnapshot) {
+    return message(404, "Aucune lettre de motivation pour cette candidature.")
+  }
+  const url = URL.createObjectURL(
+    getFile(application.coverLetterSnapshot.storagePath),
+  )
   setTimeout(() => URL.revokeObjectURL(url), 300_000)
   return json(200, { url, expiresIn: 300 })
 }
@@ -626,6 +838,18 @@ async function route({ method, path, body, query, headers }) {
   if (method === "POST" && path === "/api/cv") {
     return uploadProfileCv(body, headers)
   }
+  if (method === "GET" && path === "/api/profile") {
+    return getProfile(headers)
+  }
+  if (method === "PATCH" && path === "/api/profile") {
+    return updateProfile(body, headers)
+  }
+  if (method === "POST" && path === "/api/profile/avatar") {
+    return uploadAvatar(body, headers)
+  }
+  if (method === "GET" && path === "/api/profile/cv") {
+    return profileCv(headers)
+  }
   if (method === "POST" && path === "/api/applications") {
     return createApplication(body, headers)
   }
@@ -638,6 +862,10 @@ async function route({ method, path, body, query, headers }) {
   const cvMatch = path.match(/^\/api\/applications\/([^/]+)\/cv$/)
   if (method === "GET" && cvMatch) {
     return applicationCv(cvMatch[1], headers)
+  }
+  const letterMatch = path.match(/^\/api\/applications\/([^/]+)\/cover-letter$/)
+  if (method === "GET" && letterMatch) {
+    return applicationCoverLetter(letterMatch[1], headers)
   }
   const preselectMatch = path.match(
     /^\/api\/applications\/([^/]+)\/preselect$/,

@@ -10,11 +10,16 @@ export async function getCompanyApplications(internshipId = "") {
   return response.applications
 }
 
-export async function applyToOffer(internshipId, file) {
+export async function applyToOffer(internshipId, file, coverLetter) {
   const body = new FormData()
   body.append("internshipId", internshipId)
   if (file) body.append("cv", file)
+  if (coverLetter) body.append("coverLetter", coverLetter)
   return api.post("/applications", body)
+}
+
+export async function getApplicationCoverLetter(id) {
+  return api.get(`/applications/${id}/cover-letter`)
 }
 
 export async function preselectApplication(id) {

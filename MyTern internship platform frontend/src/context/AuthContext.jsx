@@ -63,6 +63,24 @@ export function AuthProvider({ children }) {
     setUser(response.user)
   }
 
+  // Met à jour l'utilisateur en session (nom, photo…) sans reconnexion.
+  const updateUser = (changes) => {
+    setUser((current) => {
+      if (!current) return current
+      const next = { ...current, ...changes }
+      try {
+        const session = JSON.parse(localStorage.getItem("mytern_session"))
+        localStorage.setItem(
+          "mytern_session",
+          JSON.stringify({ ...session, user: next }),
+        )
+      } catch {
+        // Session illisible : l'état React reste à jour.
+      }
+      return next
+    })
+  }
+
   const login = async (credentials) => {
     const response = await authService.login(credentials)
     saveSession(response)
@@ -103,6 +121,7 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      updateUser,
       isAuthenticated: Boolean(user),
     }),
     [user]

@@ -11,6 +11,7 @@ const authRoutes = require("./routes/authRoutes");
 const cvRoutes = require("./routes/cvRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
+const profileRoutes = require("./routes/profileRoutes");
 
 const errorHandler = require("./middleware/errorMiddleware");
 
@@ -38,6 +39,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/cv", cvRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/applications", applicationRoutes);
+app.use("/api/profile", profileRoutes);
 
 // Route inconnue.
 app.use((req, res) => {

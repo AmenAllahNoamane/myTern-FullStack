@@ -9,9 +9,28 @@ const {
   deleteFile,
 } = require("../utils/storage");
 
+// Informations du profil étudiant visibles par l'entreprise.
+// Le CV de profil et la date de naissance restent privés.
+const STUDENT_PUBLIC_FIELDS = [
+  "fullName",
+  "email",
+  "studentProfile.skills",
+  "studentProfile.avatarPath",
+  "studentProfile.phone",
+  "studentProfile.address",
+  "studentProfile.city",
+  "studentProfile.university",
+  "studentProfile.studyLevel",
+  "studentProfile.fieldOfStudy",
+  "studentProfile.linkedinUrl",
+  "studentProfile.bio",
+].join(" ");
+
 // POST /api/applications
 const createApplication = async (req, res, next) => {
-  let uploadedPath = null;
+  const uploadedPaths = [];
+  const cvFile = req.files?.cv?.[0];
+  const letterFile = req.files?.coverLetter?.[0];
 
   try {
     const { internshipId } = req.body;
@@ -39,6 +58,21 @@ const createApplication = async (req, res, next) => {
       });
     }
 
+    // Anciennes offres sans réglage : lettre facultative.
+    const letterRule = internship.coverLetter || "optional";
+
+    if (letterRule === "required" && !letterFile) {
+      return res.status(400).json({
+        message: "Cette offre exige une lettre de motivation (PDF).",
+      });
+    }
+
+    if (letterFile && letterRule !== "none" && !isPdf(letterFile.buffer)) {
+      return res.status(400).json({
+        message: "La lettre de motivation n'est pas un PDF valide.",
+      });
+    }
+
     const student = await User.findById(req.user.id);
 
     if (!student || student.role !== "student") {
@@ -50,24 +84,25 @@ const createApplication = async (req, res, next) => {
     let cvSnapshot;
 
     // Cas 1 : l'étudiant transmet un autre CV.
-    if (req.file) {
-      if (!isPdf(req.file.buffer)) {
+    if (cvFile) {
+      if (!isPdf(cvFile.buffer)) {
         return res.status(400).json({
           message: "Le fichier fourni n'est pas un PDF valide.",
         });
       }
 
-      uploadedPath = await uploadPdf(
-        req.file.buffer,
+      const cvPath = await uploadPdf(
+        cvFile.buffer,
         req.user.id,
         `application-cvs/${internship._id}`
       );
+      uploadedPaths.push(cvPath);
 
       cvSnapshot = {
-        storagePath: uploadedPath,
-        originalName: req.file.originalname,
+        storagePath: cvPath,
+        originalName: cvFile.originalname,
         mimeType: "application/pdf",
-        size: req.file.size,
+        size: cvFile.size,
         source: "other",
       };
     } else {
@@ -89,11 +124,31 @@ const createApplication = async (req, res, next) => {
       };
     }
 
+    let coverLetterSnapshot;
+
+    // La lettre est ignorée si l'offre ne la demande pas.
+    if (letterFile && letterRule !== "none") {
+      const letterPath = await uploadPdf(
+        letterFile.buffer,
+        req.user.id,
+        `application-letters/${internship._id}`
+      );
+      uploadedPaths.push(letterPath);
+
+      coverLetterSnapshot = {
+        storagePath: letterPath,
+        originalName: letterFile.originalname,
+        mimeType: "application/pdf",
+        size: letterFile.size,
+      };
+    }
+
     const application = await Application.create({
       student: student._id,
       internship: internship._id,
       company: internship.company,
       cvSnapshot,
+      coverLetterSnapshot,
       status: "pending",
       appliedAt: new Date(),
       statusUpdatedAt: new Date(),
@@ -104,11 +159,11 @@ const createApplication = async (req, res, next) => {
       application,
     });
   } catch (error) {
-    if (uploadedPath) {
+    for (const path of uploadedPaths) {
       try {
-        await deleteFile(uploadedPath);
+        await deleteFile(path);
       } catch (cleanupError) {
-        console.error("Nettoyage du CV impossible :", cleanupError.message);
+        console.error("Nettoyage du fichier impossible :", cleanupError.message);
       }
     }
 
@@ -130,7 +185,8 @@ const getMyApplications = async (req, res, next) => {
     })
       .populate({
         path: "internship",
-        select: "title city type durationValue durationUnit status deadline",
+        select:
+          "title city type domain durationValue durationUnit status deadline requiredSkills coverLetter",
       })
       .populate({
         path: "company",
@@ -158,13 +214,40 @@ const getCompanyApplications = async (req, res, next) => {
     const applications = await Application.find(filter)
       .populate({
         path: "student",
-        select: "fullName email studentProfile.skills",
+        select: STUDENT_PUBLIC_FIELDS,
       })
       .populate({
         path: "internship",
         select: "title city type durationValue durationUnit",
       })
-      .sort({ appliedAt: -1 });
+      .sort({ appliedAt: -1 })
+      .lean();
+
+    // Une seule URL signée par étudiant, même s'il a plusieurs candidatures.
+    const avatarUrls = new Map();
+    for (const application of applications) {
+      if (!application.student) continue;
+
+      // Avec lean(), le même objet étudiant est partagé entre ses
+      // candidatures : on travaille sur une copie pour ne pas l'altérer.
+      const { avatarPath, ...publicProfile } =
+        application.student.studentProfile || {};
+
+      if (avatarPath && !avatarUrls.has(avatarPath)) {
+        try {
+          avatarUrls.set(avatarPath, await createSignedUrl(avatarPath, 60 * 60));
+        } catch (error) {
+          console.error("Lien photo indisponible :", error.message);
+          avatarUrls.set(avatarPath, "");
+        }
+      }
+
+      application.student = {
+        ...application.student,
+        studentProfile: publicProfile,
+        avatarUrl: avatarPath ? avatarUrls.get(avatarPath) : "",
+      };
+    }
 
     return res.status(200).json({ applications });
   } catch (error) {
@@ -172,8 +255,15 @@ const getCompanyApplications = async (req, res, next) => {
   }
 };
 
+// L'entreprise destinataire ou l'étudiant auteur de la candidature.
+const canAccessFiles = (application, user) => {
+  const ownerId =
+    user.role === "student" ? application.student : application.company;
+  return ownerId.toString() === user.id;
+};
+
 // GET /api/applications/:id/cv
-// Seule l'entreprise propriétaire de la candidature peut obtenir le lien.
+// Accessible à l'entreprise propriétaire et à l'étudiant auteur.
 const getApplicationCv = async (req, res, next) => {
   try {
     const application = await Application.findById(req.params.id);
@@ -184,7 +274,7 @@ const getApplicationCv = async (req, res, next) => {
       });
     }
 
-    if (application.company.toString() !== req.user.id) {
+    if (!canAccessFiles(application, req.user)) {
       return res.status(403).json({
         message: "Vous n'avez pas accès à ce CV.",
       });
@@ -192,6 +282,43 @@ const getApplicationCv = async (req, res, next) => {
 
     const signedUrl = await createSignedUrl(
       application.cvSnapshot.storagePath
+    );
+
+    return res.status(200).json({
+      url: signedUrl,
+      expiresIn: 300,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/applications/:id/cover-letter
+// Accessible à l'entreprise propriétaire et à l'étudiant auteur.
+const getApplicationCoverLetter = async (req, res, next) => {
+  try {
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Candidature introuvable.",
+      });
+    }
+
+    if (!canAccessFiles(application, req.user)) {
+      return res.status(403).json({
+        message: "Vous n'avez pas accès à cette lettre.",
+      });
+    }
+
+    if (!application.coverLetterSnapshot?.storagePath) {
+      return res.status(404).json({
+        message: "Aucune lettre de motivation pour cette candidature.",
+      });
+    }
+
+    const signedUrl = await createSignedUrl(
+      application.coverLetterSnapshot.storagePath
     );
 
     return res.status(200).json({
@@ -251,5 +378,6 @@ module.exports = {
   getMyApplications,
   getCompanyApplications,
   getApplicationCv,
+  getApplicationCoverLetter,
   preselectApplication,
 };

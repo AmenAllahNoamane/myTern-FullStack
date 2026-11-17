@@ -1,8 +1,13 @@
-import { Building2, CalendarClock, MapPin, Monitor } from "lucide-react"
+import { Building2, CalendarClock, Mail, MapPin, Monitor } from "lucide-react"
 import Card from "../common/Card"
 import SkillsList from "../ai/SkillsList"
 
 const durationLabels = { week: "semaine(s)", month: "mois" }
+const coverLetterLabels = {
+  none: "Non demandée",
+  optional: "Facultative",
+  required: "Obligatoire",
+}
 
 export default function OfferDetailsPanel({ offer }) {
   return (
@@ -55,6 +60,11 @@ export default function OfferDetailsPanel({ offer }) {
               new Date(offer.deadline).toLocaleDateString("fr-TN"),
             ],
             [Building2, "Domaine", offer.domain],
+            [
+              Mail,
+              "Lettre de motivation",
+              coverLetterLabels[offer.coverLetter || "optional"],
+            ],
           ].map(([Icon, label, value]) => (
             <div key={label} className="flex items-center gap-3">
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--figue-soft)] text-[var(--figue)]">

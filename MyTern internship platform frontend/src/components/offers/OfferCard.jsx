@@ -1,4 +1,4 @@
-import { CalendarClock, MapPin, Timer } from "lucide-react"
+import { CalendarClock, CheckCircle2, MapPin, Timer } from "lucide-react"
 import { Link } from "react-router"
 import Card from "../common/Card"
 import Badge from "../common/Badge"
@@ -6,7 +6,11 @@ import Button from "../common/Button"
 
 const durationLabels = { week: "semaine", month: "mois" }
 
-export default function OfferCard({ offer, basePath = "/etudiant/offres" }) {
+export default function OfferCard({
+  offer,
+  basePath = "/etudiant/offres",
+  applied = false,
+}) {
   const companyName =
     offer.company?.companyProfile?.companyName ||
     offer.company?.fullName ||
@@ -25,10 +29,17 @@ export default function OfferCard({ offer, basePath = "/etudiant/offres" }) {
             </p>
           </div>
         </div>
-        {offer.status && (
-          <Badge variant={offer.status === "active" ? "primary" : "neutral"}>
-            {offer.status === "active" ? "Active" : "Clôturée"}
+        {applied ? (
+          <Badge variant="success" className="gap-1">
+            <CheckCircle2 size={14} />
+            Déjà postulé
           </Badge>
+        ) : (
+          offer.status && (
+            <Badge variant={offer.status === "active" ? "primary" : "neutral"}>
+              {offer.status === "active" ? "Active" : "Clôturée"}
+            </Badge>
+          )
         )}
       </div>
       <div className="flex items-start justify-between gap-3">
