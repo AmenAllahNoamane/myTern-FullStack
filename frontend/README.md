@@ -1,4 +1,4 @@
-# MyTern — frontend React
+# MyTern frontend React
 
 Frontend React/Vite de MyTern, connecté au contrat Node/Express/MongoDB/Supabase fourni.
 
@@ -56,22 +56,3 @@ multipart correcte.
 ```bash
 npm run build
 ```
-
-Le détail des adaptations et la matrice écran/API se trouvent dans
-[`BACKEND_INTEGRATION.md`](./BACKEND_INTEGRATION.md).
-
-## Mode démo sans backend
-
-Le simulateur en mémoire s'active uniquement avec :
-
-```env
-VITE_USE_MOCK=true
-```
-
-Comptes disponibles :
-
-- étudiant : `etudiant@demo.com` / `Demo1234`
-- entreprise : `entreprise@demo.com` / `Demo1234`
-
-Consultez [`MOCK_MODE.md`](./MOCK_MODE.md) pour la persistance, la
-réinitialisation et la désactivation du mode démo.
