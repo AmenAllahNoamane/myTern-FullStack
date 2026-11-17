@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import {
   getCompanyApplications,
   preselectApplication,
@@ -17,7 +17,11 @@ import Toast from "../../components/common/Toast"
 import { formatDate } from "../../utils/helpers"
 
 export default function Applications() {
-  const [internshipId, setInternshipId] = useState("")
+  const [searchParams] = useSearchParams()
+  // ?offre=<id> : liste filtrée depuis la page d'une offre.
+  const [internshipId, setInternshipId] = useState(
+    searchParams.get("offre") || "",
+  )
   const [toast, setToast] = useState("")
   const [toastVariant, setToastVariant] = useState("success")
   const { data, loading, error, retry } = useFetch(

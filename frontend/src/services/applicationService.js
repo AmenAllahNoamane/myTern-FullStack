@@ -29,3 +29,7 @@ export async function preselectApplication(id) {
 export async function getApplicationCv(id) {
   return api.get(`/applications/${id}/cv`)
 }
+
+export async function updateApplicationStatus(id, status) {
+  return api.patch(`/applications/${id}/status`, { status })
+}

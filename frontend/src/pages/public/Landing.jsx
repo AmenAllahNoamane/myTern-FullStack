@@ -123,8 +123,9 @@ export default function Landing() {
   return (
     <div className="overflow-hidden">
       <LandingNav />
-      <section className="grid-dots relative min-h-screen pt-24">
-        <div className="blob -left-20 top-32 h-72 w-72 bg-[var(--corail-soft)]" />
+      <section className="grid-dots relative isolate min-h-screen pt-24">
+        {/* Décor en arrière-plan : derrière le texte du hero. */}
+        <div className="blob -left-20 top-32 -z-10 h-72 w-72 bg-[var(--corail-soft)]" />
         <div className="page-shell grid min-h-[calc(100vh-7rem)] items-center gap-8 py-12 lg:grid-cols-[1.05fr_.95fr]">
           <motion.div
             initial={{ opacity: 0, x: -30 }}

@@ -112,13 +112,13 @@ const login = async (req, res, next) => {
     const token = generateToken(user);
 
     // Photo de profil affichée dans la navigation (lien valable 24 h).
+    // Étudiant : photo de profil. Entreprise : logo.
     let avatarUrl = "";
-    if (user.studentProfile?.avatarPath) {
+    const picturePath =
+      user.studentProfile?.avatarPath || user.companyProfile?.logoPath;
+    if (picturePath) {
       try {
-        avatarUrl = await createSignedUrl(
-          user.studentProfile.avatarPath,
-          60 * 60 * 24
-        );
+        avatarUrl = await createSignedUrl(picturePath, 60 * 60 * 24);
       } catch (error) {
         console.error("Lien photo indisponible :", error.message);
       }

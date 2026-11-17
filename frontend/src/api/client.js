@@ -100,6 +100,9 @@ const api = {
 
   patch: (path, body) =>
     request(path, { method: "PATCH", body }),
+
+  delete: (path) =>
+    request(path, { method: "DELETE" }),
 };
 
 export default api;

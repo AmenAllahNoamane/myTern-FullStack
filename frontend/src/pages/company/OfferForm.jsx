@@ -1,89 +1,375 @@
-import { useState } from "react"
-import { useNavigate } from "react-router"
-import { createOffer } from "../../services/offerService"
+import { useEffect, useState } from "react"
+
+import { useNavigate, useParams } from "react-router"
+
+import { AlertCircle } from "lucide-react"
+
+import {
+  createOffer,
+  getOfferById,
+  updateOffer,
+} from "../../services/offerService"
+
 import PageHeader from "../../components/common/PageHeader"
+
 import Card from "../../components/common/Card"
+
 import Input from "../../components/common/Input"
-import Select from "../../components/common/Select"
+
 import Button from "../../components/common/Button"
+
+import Skeleton from "../../components/common/Skeleton"
+
+import RichTextEditor from "../../components/common/RichTextEditor"
+
+// Offre de l'API -> valeurs du formulaire.
+
+const toForm = (offer) => ({
+  title: offer.title || "",
+
+  type: offer.type || "",
+
+  domain: offer.domain || "",
+
+  city: offer.city || "",
+
+  durationValue: offer.durationValue || 1,
+
+  durationUnit: offer.durationUnit || "month",
+
+  deadline: offer.deadline ? offer.deadline.slice(0, 10) : "",
+
+  description: offer.description || "",
+
+  requiredSkills: (offer.requiredSkills || []).join(", "),
+
+  requirements: (offer.requirements || []).join("\n"),
+
+  missions: (offer.missions || []).join("\n"),
+
+  coverLetter: offer.coverLetter || "optional",
+})
+
+const splitLines = (value) =>
+  value
+
+    .split("\n")
+
+    .map((item) => item.trim())
+
+    .filter(Boolean)
 
 const initial = {
   title: "",
+
   type: "",
+
   domain: "",
+
   city: "",
+
   durationValue: 1,
+
   durationUnit: "month",
+
   deadline: "",
+
   description: "",
+
   requiredSkills: "",
+
   requirements: "",
+
   missions: "",
+
   coverLetter: "optional",
 }
 
 const coverLetterOptions = [
   { value: "none", label: "Non demandée" },
+
   { value: "optional", label: "Facultative" },
+
   { value: "required", label: "Obligatoire" },
 ]
 
+const FIELD_ORDER = [
+  "title",
+
+  "type",
+
+  "domain",
+
+  "city",
+
+  "durationValue",
+
+  "deadline",
+
+  "description",
+]
+
+// Règles identiques à celles du backend, avec un message par champ.
+
+function validate(form, { isEdit, initialDeadline }) {
+  const errors = {}
+
+  const title = form.title.trim()
+
+  if (!title) errors.title = "Donnez un titre à votre offre."
+  else if (title.length < 3)
+    errors.title = "Votre titre semble un peu court : 3 caractères minimum."
+
+  if (!form.type.trim())
+    errors.type = "Précisez le type d'offre, par exemple PFE ou stage d'été."
+
+  if (!form.domain.trim())
+    errors.domain = "Indiquez le domaine, par exemple Web ou Data."
+
+  if (!form.city.trim())
+    errors.city = "Indiquez la ville où se déroule le stage."
+
+  const duration = Number(form.durationValue)
+
+  if (!form.durationValue || !Number.isFinite(duration) || duration < 1)
+    errors.durationValue = "Indiquez une durée d'au moins 1 semaine ou 1 mois."
+
+  if (!form.deadline)
+    errors.deadline = "Choisissez une date limite de candidature."
+  else if (
+    !(isEdit && form.deadline === initialDeadline) &&
+    new Date(form.deadline) <= new Date()
+  )
+    errors.deadline = "La date limite doit être postérieure à aujourd'hui."
+
+  if (!form.description)
+    errors.description =
+      "Décrivez la mission en quelques lignes : c'est ce que les étudiants lisent en premier."
+
+  return errors
+}
+
+// Associe un message d'erreur du serveur au champ concerné.
+
+function fieldFromServerMessage(text = "") {
+  const lower = text.toLowerCase()
+
+  if (lower.includes("titre")) return "title"
+
+  if (lower.includes("description")) return "description"
+
+  if (lower.includes("date")) return "deadline"
+
+  if (lower.includes("durée")) return "durationValue"
+
+  return null
+}
+
 export default function OfferForm() {
   const navigate = useNavigate()
+
+  const { id } = useParams()
+
+  const isEdit = Boolean(id)
+
   const [form, setForm] = useState(initial)
+
+  const [initialDeadline, setInitialDeadline] = useState("")
+
+  const [loadingOffer, setLoadingOffer] = useState(isEdit)
+
   const [loading, setLoading] = useState(false)
+
   const [error, setError] = useState("")
-  const set = (key) => (event) =>
-    setForm({ ...form, [key]: event.target.value })
+
+  const [errors, setErrors] = useState({})
+
+  const [submitted, setSubmitted] = useState(false)
+
+  const updateField = (key, value) => {
+    const next = { ...form, [key]: value }
+
+    setForm(next)
+
+    // Après une première tentative, les erreurs se mettent à jour en direct.
+
+    if (submitted) setErrors(validate(next, { isEdit, initialDeadline }))
+  }
+
+  const set = (key) => (event) => updateField(key, event.target.value)
+
+  // Mode modification : pré-remplissage avec l'offre existante.
+
+  useEffect(() => {
+    if (!isEdit) return
+
+    let active = true
+
+    getOfferById(id)
+
+      .then((offer) => {
+        if (!active) return
+
+        const values = toForm(offer)
+
+        setForm(values)
+
+        setInitialDeadline(values.deadline)
+      })
+
+      .catch((err) => active && setError(err.message))
+
+      .finally(() => active && setLoadingOffer(false))
+
+    return () => {
+      active = false
+    }
+  }, [id, isEdit])
 
   const submit = async (event) => {
     event.preventDefault()
+
+    setSubmitted(true)
+
+    const found = validate(form, { isEdit, initialDeadline })
+
+    setErrors(found)
+
+    if (Object.keys(found).length) {
+      setError("")
+
+      const first = FIELD_ORDER.find((field) => found[field])
+
+      const target = document.querySelector(`[data-field="${first}"]`)
+
+      target?.scrollIntoView({ behavior: "smooth", block: "center" })
+
+      // Champ simple, ou zone d'édition à l'intérieur de l'éditeur riche.
+
+      const focusable = target?.matches("input, select, textarea")
+        ? target
+        : target?.querySelector("[contenteditable]")
+
+      focusable?.focus({ preventScroll: true })
+
+      return
+    }
+
     setLoading(true)
+
     setError("")
+
+    const payload = {
+      title: form.title,
+
+      description: form.description,
+
+      type: form.type,
+
+      domain: form.domain,
+
+      city: form.city,
+
+      durationValue: Number(form.durationValue),
+
+      durationUnit: form.durationUnit,
+
+      deadline: form.deadline,
+
+      coverLetter: form.coverLetter,
+
+      missions: splitLines(form.missions),
+
+      requirements: splitLines(form.requirements),
+
+      requiredSkills: form.requiredSkills
+
+        .split(",")
+
+        .map((item) => item.trim())
+
+        .filter(Boolean),
+    }
+
     try {
-      await createOffer({
-        title: form.title,
-        description: form.description,
-        type: form.type,
-        domain: form.domain,
-        city: form.city,
-        durationValue: Number(form.durationValue),
-        durationUnit: form.durationUnit,
-        deadline: form.deadline,
-        coverLetter: form.coverLetter,
-        missions: form.missions
-          .split("\n")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        requirements: form.requirements
-          .split("\n")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        requiredSkills: form.requiredSkills
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-      })
-      navigate("/entreprise/offres", {
-        state: { message: "Offre publiée avec succès." },
-      })
+      if (isEdit) {
+        // Date inchangée : on ne la renvoie pas (elle peut être passée).
+
+        if (form.deadline === initialDeadline) delete payload.deadline
+
+        const response = await updateOffer(id, payload)
+
+        navigate(`/entreprise/offres/${id}`, {
+          state: { message: response.message },
+        })
+      } else {
+        await createOffer(payload)
+
+        navigate("/entreprise/offres", {
+          state: { message: "Offre publiée avec succès." },
+        })
+      }
     } catch (err) {
+      const field = fieldFromServerMessage(err.message)
+
+      if (field) setErrors({ [field]: err.message })
+
       setError(err.message)
     } finally {
       setLoading(false)
     }
   }
 
+  const errorCount = Object.keys(errors).length
+
+  const cancelTarget = isEdit
+    ? `/entreprise/offres/${id}`
+    : "/entreprise/offres"
+
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0]
+
+  if (loadingOffer)
+    return (
+      <div className="page-shell page-content max-w-4xl">
+        <Skeleton className="h-[70vh]" />
+      </div>
+    )
+
   return (
     <div className="page-shell page-content max-w-4xl">
       <PageHeader
-        eyebrow="Une nouvelle rencontre commence ici"
-        title="Publier une offre"
-        description="Renseignez les informations obligatoires attendues par le backend."
+        eyebrow={
+          isEdit ? "Gestion de l'offre" : "Une nouvelle rencontre commence ici"
+        }
+        title={isEdit ? "Modifier l'offre" : "Publier une offre"}
+        description={
+          isEdit
+            ? "Les modifications sont visibles immédiatement par les étudiants."
+            : "Les champs marqués d'un * sont obligatoires."
+        }
       />
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <Card className="grid gap-5">
+          {errorCount > 0 && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-[#a32121]/30 bg-[#fdf3f3] p-4 text-sm text-[#a32121]"
+            >
+              <AlertCircle size={18} className="mt-px shrink-0" />
+              <span>
+                <strong>
+                  {errorCount === 1
+                    ? "1 champ est à corriger"
+                    : `${errorCount} champs sont à corriger`}
+                </strong>{" "}
+                avant de {isEdit ? "enregistrer" : "publier"} l'offre.
+              </span>
+            </div>
+          )}
           <Input
+            error={errors.title}
+            className="scroll-mt-24"
+            data-field="title"
             label="Titre de l'offre *"
             minLength={3}
             maxLength={150}
@@ -93,6 +379,9 @@ export default function OfferForm() {
           />
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
+              error={errors.type}
+              className="scroll-mt-24"
+              data-field="type"
               label="Type *"
               placeholder="Ex. PFE"
               required
@@ -100,6 +389,9 @@ export default function OfferForm() {
               onChange={set("type")}
             />
             <Input
+              error={errors.domain}
+              className="scroll-mt-24"
+              data-field="domain"
               label="Domaine *"
               placeholder="Ex. Informatique"
               required
@@ -107,6 +399,9 @@ export default function OfferForm() {
               onChange={set("domain")}
             />
             <Input
+              error={errors.city}
+              className="scroll-mt-24"
+              data-field="city"
               label="Ville *"
               placeholder="Ex. Tunis"
               required
@@ -116,6 +411,9 @@ export default function OfferForm() {
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
+              error={errors.durationValue}
+              className="scroll-mt-24"
+              data-field="durationValue"
               label="Durée *"
               type="number"
               min="1"
@@ -123,32 +421,57 @@ export default function OfferForm() {
               value={form.durationValue}
               onChange={set("durationValue")}
             />
-            <Select
-              label="Unité *"
-              options={["week", "month"]}
-              placeholder=""
-              required
-              value={form.durationUnit}
-              onChange={set("durationUnit")}
-            />
+            <label className="grid gap-2 text-sm font-semibold">
+              Unité *
+              <select
+                className="h-12 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--papier)] px-4 font-normal outline-none focus:border-[var(--figue)] focus:ring-4 focus:ring-[var(--figue-soft)]"
+                required
+                value={form.durationUnit}
+                onChange={set("durationUnit")}
+              >
+                <option value="week">Semaine(s)</option>
+                <option value="month">Mois</option>
+              </select>
+            </label>
             <Input
+              error={errors.deadline}
+              className="scroll-mt-24"
+              data-field="deadline"
               label="Date limite *"
               type="date"
               required
-              min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
+              // Une date existante déjà passée reste acceptée tant qu'on n'y touche pas.
+
+              min={
+                isEdit && form.deadline === initialDeadline
+                  ? undefined
+                  : tomorrow
+              }
               value={form.deadline}
               onChange={set("deadline")}
             />
           </div>
-          <label className="grid gap-2 text-sm font-semibold">
-            Description *
-            <textarea
-              className="min-h-40 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--papier)] p-4 outline-none focus:border-[var(--figue)]"
-              required
+          <div
+            className="grid scroll-mt-24 gap-2 text-sm font-semibold"
+            data-field="description"
+          >
+            <span id="description-label">Description *</span>
+            <RichTextEditor
               value={form.description}
-              onChange={set("description")}
+              invalid={Boolean(errors.description)}
+              placeholder="Présentez la mission, l'équipe, l'environnement de travail…"
+              onChange={(html) => updateField("description", html)}
             />
-          </label>
+            {errors.description && (
+              <span
+                role="alert"
+                className="flex items-start gap-1.5 text-xs font-medium text-[#a32121]"
+              >
+                <AlertCircle size={14} className="mt-px shrink-0" />
+                {errors.description}
+              </span>
+            )}
+          </div>
           <Input
             label="Compétences requises (séparées par des virgules)"
             value={form.requiredSkills}
@@ -211,12 +534,12 @@ export default function OfferForm() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => navigate("/entreprise/offres")}
+              onClick={() => navigate(cancelTarget)}
             >
               Annuler
             </Button>
             <Button type="submit" loading={loading}>
-              Publier l'offre
+              {isEdit ? "Enregistrer les modifications" : "Publier l'offre"}
             </Button>
           </div>
         </Card>

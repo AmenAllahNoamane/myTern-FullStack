@@ -26,10 +26,12 @@ export default function useAppliedOffers() {
   }, [])
 
   // Après une candidature réussie, sans recharger la liste.
-  const markApplied = useCallback((offerId) => {
+  // `application` : la candidature renvoyée par l'API (avec son _id).
+  const markApplied = useCallback((offerId, application) => {
     setApplied((current) => ({
       ...current,
-      [offerId]: current[offerId] || { appliedAt: new Date().toISOString() },
+      [offerId]: application ||
+        current[offerId] || { appliedAt: new Date().toISOString() },
     }))
   }, [])
 

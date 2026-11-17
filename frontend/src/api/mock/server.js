@@ -28,13 +28,30 @@ const isAvailable = (internship) =>
   internship.status === "active" &&
   new Date(internship.deadline).getTime() >= Date.now()
 
-const companySummary = (company) => ({
-  _id: company._id,
-  fullName: company.fullName,
-  companyProfile: {
-    companyName: company.companyProfile.companyName,
-  },
-})
+// Profil public de l'entreprise (mêmes champs que le backend).
+const companySummary = (company) => {
+  const profile = company.companyProfile || {}
+  const logo = profile.logoPath && getFile(profile.logoPath)
+  return {
+    _id: company._id,
+    fullName: company.fullName,
+    logoUrl: logo ? URL.createObjectURL(logo) : "",
+    companyProfile: {
+      companyName: profile.companyName,
+      sector: profile.sector || "",
+      size: profile.size || "",
+      city: profile.city || "",
+      website: profile.website || "",
+      description: profile.description || "",
+    },
+  }
+}
+
+// Rôle de l'utilisateur connecté (null si non authentifié).
+function getRole(headers) {
+  const auth = authorize(headers)
+  return auth.error ? null : auth.user.role
+}
 
 function withAuth(headers, roles) {
   return authorize(headers, roles)
@@ -177,6 +194,7 @@ function listInternships(query, headers) {
   )
   if (maximum.error) return maximum.error
 
+  const search = normalize(queryValue(query, "q"))
   const type = String(queryValue(query, "type")).trim().toLowerCase()
   const city = String(queryValue(query, "city")).trim().toLowerCase()
   const domain = normalize(queryValue(query, "domain"))
@@ -188,6 +206,21 @@ function listInternships(query, headers) {
   const db = getDb()
   const filtered = db.internships
     .filter(isAvailable)
+    // Recherche libre : titre, description, domaine, ville, type,
+    // compétences et nom de l'entreprise.
+    .filter((item) => {
+      if (!search) return true
+      const company = db.users.find((user) => user._id === item.company)
+      return [
+        item.title,
+        item.description,
+        item.domain,
+        item.city,
+        item.type,
+        ...(item.requiredSkills || []),
+        company?.companyProfile?.companyName,
+      ].some((value) => value && normalize(value).includes(search))
+    })
     .filter(
       (item) =>
         (!type || item.type.toLowerCase() === type) &&
@@ -340,6 +373,90 @@ function createInternship(body = {}, headers) {
     message: "Offre publiée avec succès.",
     internship: clone(internship),
   })
+}
+
+function ownInternship(id, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return { error: message(auth.error.status, auth.error.message) }
+  if (!isObjectId(id)) return { error: message(400, "Identifiant invalide.") }
+  const internship = getDb().internships.find((item) => item._id === id)
+  if (!internship) return { error: message(404, "Offre introuvable.") }
+  if (internship.company !== auth.user._id) {
+    return { error: message(403, "Vous ne pouvez pas modifier cette offre.") }
+  }
+  return { internship }
+}
+
+function updateInternship(id, body = {}, headers) {
+  const { internship, error } = ownInternship(id, headers)
+  if (error) return error
+  const textFields = ["title", "description", "type", "domain", "city"]
+  for (const field of textFields) {
+    if (body[field] !== undefined && !String(body[field]).trim()) {
+      return message(400, "Veuillez remplir tous les champs obligatoires.")
+    }
+  }
+  if (body.deadline !== undefined) {
+    const deadline = new Date(body.deadline)
+    if (!Number.isFinite(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+      return message(400, "La date limite doit être une date future valide.")
+    }
+    internship.deadline = deadline.toISOString()
+  }
+  if (body.durationUnit !== undefined && !["week", "month"].includes(body.durationUnit)) {
+    return message(400, "Unité de durée invalide.")
+  }
+  if (body.status !== undefined && !["active", "closed"].includes(body.status)) {
+    return message(400, "Statut d'offre invalide.")
+  }
+  if (body.status === "active" && new Date(internship.deadline) <= new Date()) {
+    return message(
+      400,
+      "La date limite est dépassée : modifiez-la avant de réouvrir l'offre.",
+    )
+  }
+  const editable = [
+    ...textFields,
+    "durationValue",
+    "durationUnit",
+    "coverLetter",
+    "missions",
+    "requirements",
+    "requiredSkills",
+    "status",
+  ]
+  editable.forEach((field) => {
+    if (body[field] !== undefined) internship[field] = clone(body[field])
+  })
+  internship.updatedAt = nowIso()
+  saveDb()
+  const onlyStatus = Object.keys(body).length === 1 && body.status
+  return json(200, {
+    message: onlyStatus
+      ? body.status === "closed"
+        ? "Offre clôturée : elle n'accepte plus de candidatures."
+        : "Offre réouverte aux candidatures."
+      : "Offre mise à jour avec succès.",
+    internship: clone(internship),
+  })
+}
+
+function deleteInternship(id, headers) {
+  const { internship, error } = ownInternship(id, headers)
+  if (error) return error
+  const db = getDb()
+  const count = db.applications.filter(
+    (item) => item.internship === internship._id,
+  ).length
+  if (count > 0) {
+    return message(
+      409,
+      `Cette offre a reçu ${count} candidature${count > 1 ? "s" : ""} : clôturez-la plutôt que de la supprimer.`,
+    )
+  }
+  db.internships = db.internships.filter((item) => item._id !== internship._id)
+  saveDb()
+  return message(200, "Offre supprimée.")
 }
 
 function getInternship(id, headers) {
@@ -835,8 +952,25 @@ async function route({ method, path, body, query, headers }) {
   if (method === "GET" && internshipMatch) {
     return getInternship(internshipMatch[1], headers)
   }
+  if (method === "PATCH" && internshipMatch) {
+    return updateInternship(internshipMatch[1], body, headers)
+  }
+  if (method === "DELETE" && internshipMatch) {
+    return deleteInternship(internshipMatch[1], headers)
+  }
   if (method === "POST" && path === "/api/cv") {
     return uploadProfileCv(body, headers)
+  }
+  // Profil entreprise : même URL que le profil étudiant.
+  if (
+    (path === "/api/profile" || path === "/api/profile/avatar") &&
+    getRole(headers) === "company"
+  ) {
+    return companyProfileMock(method, body, headers)
+  }
+  const statusMatch = path.match(/^\/api\/applications\/([^/]+)\/status$/)
+  if (method === "PATCH" && statusMatch) {
+    return updateApplicationStatusMock(statusMatch[1], body, headers)
   }
   if (method === "GET" && path === "/api/profile") {
     return getProfile(headers)
@@ -889,4 +1023,139 @@ export async function handleMockRequest(request) {
 export function resetMockDb() {
   resetFiles()
   return resetDb()
+}
+
+// ---------------------------------------------------------------------------
+// Statuts de candidature et profil entreprise (mêmes règles que le backend)
+// ---------------------------------------------------------------------------
+
+const STATUS_TRANSITIONS = {
+  pending: ["preselected", "rejected"],
+  preselected: ["accepted", "rejected", "pending"],
+  accepted: ["preselected"],
+  rejected: ["pending", "preselected"],
+  cancelled: [],
+}
+
+const STATUS_MESSAGES = {
+  pending: "Candidature remise en attente.",
+  preselected: "Candidat présélectionné avec succès.",
+  accepted: "Candidature acceptée.",
+  rejected: "Candidature refusée.",
+}
+
+export function updateApplicationStatusMock(id, body = {}, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  if (!isObjectId(id)) return message(400, "Identifiant invalide.")
+  const application = getDb().applications.find((item) => item._id === id)
+  if (!application) return message(404, "Candidature introuvable.")
+  if (application.company !== auth.user._id) {
+    return message(403, "Vous ne pouvez pas modifier cette candidature.")
+  }
+  const next = body.status
+  if (!STATUS_MESSAGES[next]) return message(400, "Statut invalide.")
+  if (!(STATUS_TRANSITIONS[application.status] || []).includes(next)) {
+    return message(400, "Ce changement de statut n'est pas autorisé.")
+  }
+  const date = nowIso()
+  application.status = next
+  application.statusUpdatedAt = date
+  application.updatedAt = date
+  application.statusHistory.push({
+    status: next,
+    changedAt: date,
+    changedBy: auth.user._id,
+  })
+  saveDb()
+  return json(200, {
+    message: STATUS_MESSAGES[next],
+    application: clone(application),
+  })
+}
+
+const COMPANY_FIELDS = [
+  "sector",
+  "size",
+  "city",
+  "website",
+  "description",
+  "phone",
+  "address",
+]
+
+function serializeCompany(user) {
+  const profile = user.companyProfile || {}
+  const logo = profile.logoPath && getFile(profile.logoPath)
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    avatarUrl: logo ? URL.createObjectURL(logo) : "",
+    companyProfile: {
+      companyName: profile.companyName || "",
+      ...Object.fromEntries(
+        COMPANY_FIELDS.map((field) => [field, profile[field] || ""]),
+      ),
+    },
+  }
+}
+
+export function companyProfileMock(method, body = {}, headers) {
+  const auth = withAuth(headers, ["company"])
+  if (auth.error) return message(auth.error.status, auth.error.message)
+  const user = auth.user
+  user.companyProfile = user.companyProfile || {}
+  if (method === "GET") return json(200, { profile: serializeCompany(user) })
+
+  if (method === "POST") {
+    const file = formValue(body, "avatar")
+    if (!(file instanceof Blob) || !file.size) {
+      return message(400, "Veuillez sélectionner une image.")
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return message(400, "Format d'image non pris en charge (JPEG, PNG ou WebP).")
+    }
+    const storagePath = `logos/${user._id}/${createObjectId()}`
+    storeFile(storagePath, file)
+    user.companyProfile.logoPath = storagePath
+    saveDb()
+    return json(200, {
+      message: "Logo mis à jour.",
+      avatarUrl: serializeCompany(user).avatarUrl,
+    })
+  }
+
+  if (body.companyName !== undefined) {
+    const name = String(body.companyName).trim()
+    if (name.length < 2) {
+      return message(400, "Le nom de l'entreprise doit contenir entre 2 et 120 caractères.")
+    }
+    user.companyProfile.companyName = name
+  }
+  if (body.fullName !== undefined) {
+    const fullName = String(body.fullName).trim()
+    if (fullName.length < 2) {
+      return message(400, "Le nom du responsable doit contenir entre 2 et 100 caractères.")
+    }
+    user.fullName = fullName
+  }
+  COMPANY_FIELDS.forEach((field) => {
+    if (body[field] !== undefined) {
+      user.companyProfile[field] = String(body[field]).trim()
+    }
+  })
+  const { phone, website } = user.companyProfile
+  if (phone && !/^\+?[0-9 ]{8,20}$/.test(phone)) {
+    return message(400, "Numéro de téléphone invalide (8 à 20 chiffres, + autorisé).")
+  }
+  if (website && !/^https?:\/\/\S+$/i.test(website)) {
+    return message(400, "Le site web doit commencer par http:// ou https://.")
+  }
+  saveDb()
+  return json(200, {
+    message: "Profil de l'entreprise mis à jour.",
+    profile: serializeCompany(user),
+  })
 }

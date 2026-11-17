@@ -241,3 +241,181 @@ module.exports = {
   uploadMyAvatar,
   getMyCvUrl,
 };
+
+// ---------------------------------------------------------------------------
+// Profil entreprise
+// ---------------------------------------------------------------------------
+
+const COMPANY_FIELDS = [
+  "sector",
+  "size",
+  "city",
+  "website",
+  "description",
+  "phone",
+  "address",
+];
+
+const COMPANY_LIMITS = {
+  sector: 100,
+  size: 40,
+  city: 80,
+  website: 200,
+  description: 1500,
+  phone: 20,
+  address: 200,
+};
+
+const logoUrlFor = async (profile) => {
+  if (!profile?.logoPath) return "";
+  try {
+    return await createSignedUrl(profile.logoPath, AVATAR_URL_TTL);
+  } catch (error) {
+    console.error("Lien logo indisponible :", error.message);
+    return "";
+  }
+};
+
+const serializeCompany = async (user) => {
+  const profile = user.companyProfile || {};
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    avatarUrl: await logoUrlFor(profile),
+    companyProfile: {
+      companyName: profile.companyName || "",
+      ...Object.fromEntries(
+        COMPANY_FIELDS.map((field) => [field, profile[field] || ""])
+      ),
+    },
+  };
+};
+
+const findCompany = async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user || user.role !== "company") {
+    res.status(403).json({ message: "Profil entreprise introuvable." });
+    return null;
+  }
+  if (!user.companyProfile) user.companyProfile = {};
+  return user;
+};
+
+const getCompanyProfile = async (req, res, next) => {
+  try {
+    const user = await findCompany(req, res);
+    if (!user) return;
+    return res.status(200).json({ profile: await serializeCompany(user) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateCompanyProfile = async (req, res, next) => {
+  try {
+    const user = await findCompany(req, res);
+    if (!user) return;
+
+    const body = req.body || {};
+
+    if (body.fullName !== undefined) {
+      const fullName = String(body.fullName).trim();
+      if (fullName.length < 2 || fullName.length > 100) {
+        return res.status(400).json({
+          message: "Le nom du responsable doit contenir entre 2 et 100 caractères.",
+        });
+      }
+      user.fullName = fullName;
+    }
+
+    if (body.companyName !== undefined) {
+      const companyName = String(body.companyName).trim();
+      if (companyName.length < 2 || companyName.length > 120) {
+        return res.status(400).json({
+          message: "Le nom de l'entreprise doit contenir entre 2 et 120 caractères.",
+        });
+      }
+      user.companyProfile.companyName = companyName;
+    }
+
+    for (const field of COMPANY_FIELDS) {
+      if (body[field] === undefined) continue;
+      const value = String(body[field] ?? "").trim();
+      if (value.length > COMPANY_LIMITS[field]) {
+        return res.status(400).json({
+          message: `Le champ « ${field} » est trop long (${COMPANY_LIMITS[field]} caractères max).`,
+        });
+      }
+      user.companyProfile[field] = value;
+    }
+
+    const { phone, website } = user.companyProfile;
+    if (phone && !PHONE_REGEX.test(phone)) {
+      return res.status(400).json({
+        message: "Numéro de téléphone invalide (8 à 20 chiffres, + autorisé).",
+      });
+    }
+    if (website && !/^https?:\/\/\S+$/i.test(website)) {
+      return res.status(400).json({
+        message: "Le site web doit commencer par http:// ou https://.",
+      });
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "Profil de l'entreprise mis à jour.",
+      profile: await serializeCompany(user),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const uploadCompanyLogo = async (req, res, next) => {
+  let uploadedPath = null;
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Veuillez sélectionner une image." });
+    }
+    const mimeType = detectImageType(req.file.buffer);
+    if (!mimeType) {
+      return res.status(400).json({
+        message: "Format d'image non pris en charge (JPEG, PNG ou WebP).",
+      });
+    }
+
+    const user = await findCompany(req, res);
+    if (!user) return;
+
+    const previousPath = user.companyProfile.logoPath;
+    uploadedPath = await uploadImage(req.file.buffer, req.user.id, "logos", mimeType);
+    user.companyProfile.logoPath = uploadedPath;
+    await user.save();
+    uploadedPath = null;
+
+    if (previousPath) {
+      deleteFile(previousPath).catch((error) =>
+        console.error("Suppression ancien logo impossible :", error.message)
+      );
+    }
+
+    return res.status(200).json({
+      message: "Logo mis à jour.",
+      avatarUrl: await logoUrlFor(user.companyProfile),
+    });
+  } catch (error) {
+    if (uploadedPath) deleteFile(uploadedPath).catch(() => {});
+    next(error);
+  }
+};
+
+// Aiguillage selon le rôle (même URL /api/profile pour tous).
+const byRole = (student, company) => (req, res, next) =>
+  (req.user.role === "company" ? company : student)(req, res, next);
+
+module.exports.getProfile = byRole(getMyProfile, getCompanyProfile);
+module.exports.updateProfile = byRole(updateMyProfile, updateCompanyProfile);
+module.exports.uploadPicture = byRole(uploadMyAvatar, uploadCompanyLogo);

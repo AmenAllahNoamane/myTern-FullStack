@@ -9,6 +9,8 @@ const {
   getInternships,
   getMyInternships,
   getInternshipById,
+  updateInternship,
+  deleteInternship,
 } = require("../controllers/internshipController");
 
 router.use(protect);
@@ -35,6 +37,18 @@ router.post(
 router.get(
   "/:id",
   getInternshipById
+);
+
+router.patch(
+  "/:id",
+  authorize("company"),
+  updateInternship
+);
+
+router.delete(
+  "/:id",
+  authorize("company"),
+  deleteInternship
 );
 
 module.exports = router;

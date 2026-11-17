@@ -1,16 +1,25 @@
 import { CalendarDays, ChevronRight, FileText, Mail } from "lucide-react"
+
 import { Link } from "react-router"
+
 import Card from "../common/Card"
+
+import CompanyLogo from "../company/CompanyLogo"
+
 import Button from "../common/Button"
+
 import StatusBadge from "./StatusBadge"
+
 import { formatDate } from "../../utils/helpers"
 
 export default function ApplicationCard({ application }) {
   const companyName =
     application.company?.companyProfile?.companyName ||
     application.company?.fullName
+
   return (
     <Card className="flex flex-col gap-5 md:flex-row md:items-center">
+      <CompanyLogo company={application.company} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <StatusBadge status={application.status} />

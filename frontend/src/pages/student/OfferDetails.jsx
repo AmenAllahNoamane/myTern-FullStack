@@ -1,23 +1,44 @@
 import { useState } from "react"
+
 import { ArrowLeft, CheckCircle2, Send } from "lucide-react"
+
 import { Link, useParams } from "react-router"
+
 import { getOfferById } from "../../services/offerService"
+
 import useFetch from "../../hooks/useFetch"
+
 import useAppliedOffers from "../../hooks/useAppliedOffers"
+
 import Badge from "../../components/common/Badge"
+
 import Button from "../../components/common/Button"
+
 import Card from "../../components/common/Card"
+
+import CompanyLogo from "../../components/company/CompanyLogo"
+
+import CompanyAboutCard from "../../components/company/CompanyAboutCard"
+
 import Skeleton from "../../components/common/Skeleton"
+
 import Toast from "../../components/common/Toast"
+
 import OfferDetailsPanel from "../../components/offers/OfferDetailsPanel"
+
 import ApplyModal from "../../components/applications/ApplyModal"
 
 export default function OfferDetails() {
   const { id } = useParams()
+
   const { data: offer, loading, error } = useFetch(() => getOfferById(id), [id])
+
   const [applyOpen, setApplyOpen] = useState(false)
+
   const [toast, setToast] = useState("")
+
   const { applied, loading: appliedLoading, markApplied } = useAppliedOffers()
+
   const application = applied[id]
 
   if (loading || appliedLoading)
@@ -26,6 +47,7 @@ export default function OfferDetails() {
         <Skeleton className="h-[70vh]" />
       </div>
     )
+
   if (error)
     return (
       <div className="page-shell page-content">
@@ -53,9 +75,7 @@ export default function OfferDetails() {
         <div>
           <Card className="mb-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[var(--r-md)] bg-[var(--figue)] font-title text-lg font-extrabold text-[var(--papier)]">
-                {companyName.slice(0, 2).toUpperCase()}
-              </div>
+              <CompanyLogo company={offer.company} />
               <div className="flex-1">
                 <div className="mb-3 flex flex-wrap gap-2">
                   <Badge variant="secondary">{offer.type}</Badge>
@@ -77,7 +97,7 @@ export default function OfferDetails() {
           </Card>
           <OfferDetailsPanel offer={offer} />
         </div>
-        <aside className="sticky top-6">
+        <aside className="grid gap-6 lg:sticky lg:top-6">
           {application ? (
             <Card>
               <p className="eyebrow">Candidature</p>
@@ -91,11 +111,17 @@ export default function OfferDetails() {
                 Vous avez postulé à cette offre
                 {application.appliedAt &&
                   ` le ${new Date(application.appliedAt).toLocaleDateString("fr-TN")}`}
-                . Suivez son avancement dans vos candidatures.
+                . Suivez son avancement et retrouvez les documents envoyés.
               </p>
-              <Link to="/etudiant/candidatures">
+              <Link
+                to={
+                  application._id
+                    ? `/etudiant/candidatures/${application._id}`
+                    : "/etudiant/candidatures"
+                }
+              >
                 <Button variant="soft" className="w-full">
-                  Voir mes candidatures
+                  Voir ma candidature
                 </Button>
               </Link>
             </Card>
@@ -118,15 +144,18 @@ export default function OfferDetails() {
               </Button>
             </Card>
           )}
+          <CompanyAboutCard company={offer.company} />
         </aside>
       </div>
       <ApplyModal
         offer={offer}
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
-        onSuccess={() => {
-          markApplied(id)
+        onSuccess={(created) => {
+          markApplied(id, created)
+
           setToast("Candidature envoyée avec succès.")
+
           setTimeout(() => setToast(""), 3000)
         }}
       />

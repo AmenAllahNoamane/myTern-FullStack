@@ -98,6 +98,8 @@ const companyProfileSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    phone: { type: String, trim: true, maxlength: 20, default: "" },
+    address: { type: String, trim: true, maxlength: 200, default: "" },
   },
   { _id: false }
 );

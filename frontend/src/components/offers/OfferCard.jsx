@@ -1,27 +1,34 @@
 import { CalendarClock, CheckCircle2, MapPin, Timer } from "lucide-react"
+
 import { Link } from "react-router"
+
 import Card from "../common/Card"
+
+import CompanyLogo from "../company/CompanyLogo"
+
 import Badge from "../common/Badge"
+
 import Button from "../common/Button"
 
 const durationLabels = { week: "semaine", month: "mois" }
 
 export default function OfferCard({
   offer,
+
   basePath = "/etudiant/offres",
+
   applied = false,
 }) {
   const companyName =
     offer.company?.companyProfile?.companyName ||
     offer.company?.fullName ||
     "Entreprise"
+
   return (
     <Card hover className="flex h-full flex-col">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--figue)] font-title text-sm font-extrabold text-[var(--papier)]">
-            {companyName.slice(0, 2).toUpperCase()}
-          </div>
+          <CompanyLogo company={offer.company} size="sm" />
           <div>
             <p className="mb-0 text-sm font-bold">{companyName}</p>
             <p className="mb-0 text-xs text-[var(--olive-muted)]">

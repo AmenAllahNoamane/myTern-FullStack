@@ -18,3 +18,11 @@ export async function getCompanyOffers() {
 export async function createOffer(payload) {
   return api.post("/internships", payload)
 }
+
+export async function updateOffer(id, payload) {
+  return api.patch(`/internships/${id}`, payload)
+}
+
+export async function deleteOffer(id) {
+  return api.delete(`/internships/${id}`)
+}

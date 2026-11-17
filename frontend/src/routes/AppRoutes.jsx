@@ -88,6 +88,14 @@ export const router = createBrowserRouter([
             lazy: lazy(() => import("../pages/company/OfferDetails")),
           },
           {
+            path: "offres/:id/modifier",
+            lazy: lazy(() => import("../pages/company/OfferForm")),
+          },
+          {
+            path: "profil",
+            lazy: lazy(() => import("../pages/company/Profile")),
+          },
+          {
             path: "candidatures",
             lazy: lazy(() => import("../pages/company/Applications")),
           },

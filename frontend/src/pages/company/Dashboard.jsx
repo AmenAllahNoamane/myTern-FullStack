@@ -17,13 +17,24 @@ export default function Dashboard() {
   const { data: applications } = useFetch(getCompanyApplications, [])
   const activeOffers = offers?.filter((offer) => offer.status === "active")
     .length
+  const pendingCount =
+    applications?.filter((item) => item.status === "pending").length || 0
+
+  // Sous-titre adapté à la situation : il indique la prochaine action utile.
+  const summary = !offers
+    ? "Suivez vos offres et les candidatures reçues."
+    : offers.length === 0
+      ? "Publiez votre première offre pour commencer à recevoir des candidatures."
+      : pendingCount > 0
+        ? `${pendingCount} candidature${pendingCount > 1 ? "s attendent" : " attend"} votre réponse.`
+        : "Toutes vos candidatures ont reçu une réponse. Beau travail !"
 
   return (
     <div className="page-shell page-content">
       <PageHeader
-        eyebrow={`Bonjour ${user?.fullName || ""}`}
-        title="Votre vivier prend vie."
-        description="Suivez vos offres et les candidatures reçues."
+        eyebrow={`Bonjour ${user?.fullName || ""} 👋`}
+        title="Vos recrutements en un coup d'œil"
+        description={summary}
         action={
           <Link to="/entreprise/offres/nouvelle">
             <Button variant="secondary">

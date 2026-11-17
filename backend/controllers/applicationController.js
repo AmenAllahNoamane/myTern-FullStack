@@ -3,6 +3,10 @@ const Internship = require("../models/Internship");
 const User = require("../models/User");
 
 const {
+  COMPANY_PUBLIC_FIELDS,
+  attachCompanyLogos,
+} = require("../utils/companyPublic");
+const {
   uploadPdf,
   createSignedUrl,
   isPdf,
@@ -190,11 +194,13 @@ const getMyApplications = async (req, res, next) => {
       })
       .populate({
         path: "company",
-        select: "fullName companyProfile.companyName",
+        select: COMPANY_PUBLIC_FIELDS,
       })
       .sort({ appliedAt: -1 });
 
-    return res.status(200).json({ applications });
+    return res.status(200).json({
+      applications: await attachCompanyLogos(applications),
+    });
   } catch (error) {
     next(error);
   }
@@ -330,8 +336,24 @@ const getApplicationCoverLetter = async (req, res, next) => {
   }
 };
 
-// PATCH /api/applications/:id/preselect
-const preselectApplication = async (req, res, next) => {
+// Changements de statut autorisés pour l'entreprise.
+// Une candidature annulée par l'étudiant n'est plus modifiable.
+const STATUS_TRANSITIONS = {
+  pending: ["preselected", "rejected"],
+  preselected: ["accepted", "rejected", "pending"],
+  accepted: ["preselected"],
+  rejected: ["pending", "preselected"],
+  cancelled: [],
+};
+
+const STATUS_MESSAGES = {
+  pending: "Candidature remise en attente.",
+  preselected: "Candidat présélectionné avec succès.",
+  accepted: "Candidature acceptée.",
+  rejected: "Candidature refusée.",
+};
+
+const changeStatus = async (req, res, next, nextStatus) => {
   try {
     const application = await Application.findById(req.params.id);
 
@@ -347,17 +369,26 @@ const preselectApplication = async (req, res, next) => {
       });
     }
 
-    if (application.status !== "pending") {
+    if (!STATUS_MESSAGES[nextStatus]) {
+      return res.status(400).json({ message: "Statut invalide." });
+    }
+
+    const allowed = STATUS_TRANSITIONS[application.status] || [];
+    if (!allowed.includes(nextStatus)) {
       return res.status(400).json({
-        message: "Seules les candidatures en attente peuvent être présélectionnées.",
+        message:
+          application.status === "cancelled"
+            ? "Cette candidature a été annulée par l'étudiant."
+            : "Ce changement de statut n'est pas autorisé.",
+        allowed,
       });
     }
 
-    application.status = "preselected";
+    application.status = nextStatus;
     application.statusUpdatedAt = new Date();
 
     application.statusHistory.push({
-      status: "preselected",
+      status: nextStatus,
       changedAt: new Date(),
       changedBy: req.user.id,
     });
@@ -365,13 +396,21 @@ const preselectApplication = async (req, res, next) => {
     await application.save();
 
     return res.status(200).json({
-      message: "Candidat présélectionné avec succès.",
+      message: STATUS_MESSAGES[nextStatus],
       application,
     });
   } catch (error) {
     next(error);
   }
 };
+
+// PATCH /api/applications/:id/status   { status }
+const updateApplicationStatus = (req, res, next) =>
+  changeStatus(req, res, next, req.body?.status);
+
+// PATCH /api/applications/:id/preselect (raccourci conservé)
+const preselectApplication = (req, res, next) =>
+  changeStatus(req, res, next, "preselected");
 
 module.exports = {
   createApplication,
@@ -380,4 +419,6 @@ module.exports = {
   getApplicationCv,
   getApplicationCoverLetter,
   preselectApplication,
+  updateApplicationStatus,
+  STATUS_TRANSITIONS,
 };

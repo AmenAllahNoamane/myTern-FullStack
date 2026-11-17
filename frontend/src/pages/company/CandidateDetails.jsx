@@ -1,5 +1,5 @@
-
 import { useState } from "react"
+
 import {
   ArrowLeft,
   Mail,
@@ -13,29 +13,174 @@ import {
   MapPin,
   Phone,
   UserRound,
+  Star,
+  XCircle,
+  RotateCcw,
 } from "lucide-react"
+
 import { Link, useParams } from "react-router"
 
 import {
   getApplicationCoverLetter,
+  getApplicationCv,
   getCompanyApplications,
-  preselectApplication,
+  updateApplicationStatus,
 } from "../../services/applicationService"
 
 import useFetch from "../../hooks/useFetch"
 
 import Card from "../../components/common/Card"
+
 import Button from "../../components/common/Button"
+
 import Badge from "../../components/common/Badge"
+
 import Avatar from "../../components/common/Avatar"
+
 import Skeleton from "../../components/common/Skeleton"
+
 import Toast from "../../components/common/Toast"
 
+import Modal from "../../components/common/Modal"
+
 import SkillsList from "../../components/ai/SkillsList"
+
 import StatusBadge from "../../components/applications/StatusBadge"
+
 import CVSpotlight from "../../components/applications/CVSpotlight"
 
 import { formatDate } from "../../utils/helpers"
+
+// Actions proposées selon le statut (mêmes règles que le backend).
+
+const STATUS_ACTIONS = {
+  pending: [
+    {
+      status: "preselected",
+      label: "Présélectionner",
+      variant: "primary",
+      icon: Star,
+    },
+
+    {
+      status: "rejected",
+
+      label: "Refuser",
+
+      variant: "danger",
+
+      icon: XCircle,
+
+      confirm: {
+        title: "Refuser cette candidature ?",
+
+        text: "Le candidat verra le statut « Refusée » dans son espace. Vous pourrez revenir sur cette décision.",
+
+        button: "Refuser",
+      },
+    },
+  ],
+
+  preselected: [
+    {
+      status: "accepted",
+
+      label: "Accepter la candidature",
+
+      variant: "primary",
+
+      icon: CheckCircle2,
+
+      confirm: {
+        title: "Accepter cette candidature ?",
+
+        text: "Le candidat verra le statut « Acceptée » dans son espace. Pensez à le contacter pour la suite.",
+
+        button: "Accepter",
+      },
+    },
+
+    {
+      status: "rejected",
+
+      label: "Refuser",
+
+      variant: "danger",
+
+      icon: XCircle,
+
+      confirm: {
+        title: "Refuser cette candidature ?",
+
+        text: "Le candidat verra le statut « Refusée » dans son espace. Vous pourrez revenir sur cette décision.",
+
+        button: "Refuser",
+      },
+    },
+
+    {
+      status: "pending",
+      label: "Remettre en attente",
+      variant: "ghost",
+      icon: RotateCcw,
+    },
+  ],
+
+  accepted: [
+    {
+      status: "preselected",
+
+      label: "Annuler l'acceptation",
+
+      variant: "ghost",
+
+      icon: RotateCcw,
+
+      confirm: {
+        title: "Annuler l'acceptation ?",
+
+        text: "La candidature repassera au statut « Présélectionnée ».",
+
+        button: "Confirmer",
+      },
+    },
+  ],
+
+  rejected: [
+    {
+      status: "preselected",
+      label: "Présélectionner",
+      variant: "primary",
+      icon: Star,
+    },
+
+    {
+      status: "pending",
+      label: "Reconsidérer (remettre en attente)",
+      variant: "ghost",
+      icon: RotateCcw,
+    },
+  ],
+
+  cancelled: [],
+}
+
+const STATUS_HELP = {
+  pending:
+    "Consultez le profil et les documents, puis présélectionnez ou refusez ce candidat.",
+
+  preselected:
+    "Après votre échange avec le candidat, acceptez ou refusez sa candidature.",
+
+  accepted:
+    "Cette candidature est acceptée. Vous pouvez encore revenir sur cette décision.",
+
+  rejected:
+    "Cette candidature est refusée. Vous pouvez la reconsidérer à tout moment.",
+
+  cancelled:
+    "Le candidat a annulé sa candidature : aucune action n'est possible.",
+}
 
 function InfoItem({ icon: Icon, label, children }) {
   return (
@@ -44,9 +189,7 @@ function InfoItem({ icon: Icon, label, children }) {
         <Icon size={18} />
       </div>
       <div className="min-w-0">
-        <span className="block text-xs text-[var(--olive-muted)]">
-          {label}
-        </span>
+        <span className="block text-xs text-[var(--olive-muted)]">{label}</span>
         <div className="break-words text-sm font-bold">
           {children || (
             <span className="font-normal italic text-[var(--olive-muted)]">
@@ -62,23 +205,21 @@ function InfoItem({ icon: Icon, label, children }) {
 export default function CandidateDetails() {
   const { id } = useParams()
 
-  const {
-    data,
-    loading,
-    error,
-    retry,
-  } = useFetch(getCompanyApplications, [])
+  const { data, loading, error, retry } = useFetch(getCompanyApplications, [])
 
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState("")
+
+  const [pendingAction, setPendingAction] = useState(null)
+
   const [toast, setToast] = useState("")
+
   const [toastVariant, setToastVariant] = useState("success")
 
-  const application = data?.find(
-    (item) => item._id === id
-  )
+  const application = data?.find((item) => item._id === id)
 
   const showMessage = (message, variant = "success") => {
     setToastVariant(variant)
+
     setToast(message)
 
     setTimeout(() => {
@@ -86,26 +227,23 @@ export default function CandidateDetails() {
     }, 3000)
   }
 
-  const preselect = async () => {
+  const changeStatus = async (status) => {
     if (busy) return
 
-    setBusy(true)
+    setBusy(status)
 
     try {
-      const response = await preselectApplication(id)
+      const response = await updateApplicationStatus(id, status)
 
-      showMessage(
-        response.message || "Candidat présélectionné."
-      )
+      showMessage(response.message)
+
+      setPendingAction(null)
 
       retry()
     } catch (err) {
-      showMessage(
-        err.message || "Impossible de présélectionner.",
-        "error"
-      )
+      showMessage(err.message || "Impossible de modifier le statut.", "error")
     } finally {
-      setBusy(false)
+      setBusy("")
     }
   }
 
@@ -144,10 +282,7 @@ export default function CandidateDetails() {
             </p>
 
             {error && (
-              <Button
-                className="mt-5"
-                onClick={retry}
-              >
+              <Button className="mt-5" onClick={retry}>
                 Réessayer
               </Button>
             )}
@@ -160,18 +295,19 @@ export default function CandidateDetails() {
   const { student, internship } = application
 
   const profile = student?.studentProfile || {}
+
   const skills = profile.skills || []
+
   const studies = [profile.studyLevel, profile.fieldOfStudy, profile.university]
+
     .filter(Boolean)
+
     .join(" · ")
 
-  const isPending = application.status === "pending"
-  const isPreselected =
-    application.status === "preselected"
+  const actions = STATUS_ACTIONS[application.status] || []
 
   return (
     <div className="page-shell page-content">
-
       {/* Navigation */}
 
       <Link
@@ -186,17 +322,15 @@ export default function CandidateDetails() {
 
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-2">
-            Espace recrutement
-          </p>
+          <p className="eyebrow mb-2">Espace recrutement</p>
 
           <h1 className="font-title text-3xl font-extrabold md:text-4xl">
             Détails de candidature
           </h1>
 
           <p className="mt-2 text-sm text-[var(--olive-muted)]">
-            Consultez le profil et le CV du candidat
-            depuis votre espace de recrutement.
+            Consultez le profil et le CV du candidat depuis votre espace de
+            recrutement.
           </p>
         </div>
 
@@ -207,7 +341,6 @@ export default function CandidateDetails() {
 
       <Card>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-
           <Avatar
             name={student?.fullName || "Candidat"}
             src={student?.avatarUrl}
@@ -215,11 +348,8 @@ export default function CandidateDetails() {
           />
 
           <div className="min-w-0 flex-1">
-
             <div className="mb-3 flex flex-wrap gap-2">
-              <Badge variant="secondary">
-                {internship?.type || "Stage"}
-              </Badge>
+              <Badge variant="secondary">{internship?.type || "Stage"}</Badge>
 
               <span className="inline-flex items-center gap-1 rounded-full bg-[#173B57]/10 px-3 py-1 text-xs font-semibold text-[#173B57]">
                 <BriefcaseBusiness size={13} />
@@ -231,16 +361,16 @@ export default function CandidateDetails() {
               {student?.fullName || "Candidat"}
             </h2>
 
-            {studies && (
-              <p className="mb-2 text-sm font-semibold">{studies}</p>
-            )}
+            {studies && <p className="mb-2 text-sm font-semibold">{studies}</p>}
 
             <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--olive-muted)]">
-
               <span className="inline-flex items-center gap-2">
                 <Mail size={16} />
                 {student?.email ? (
-                  <a href={`mailto:${student.email}`} className="hover:underline">
+                  <a
+                    href={`mailto:${student.email}`}
+                    className="hover:underline"
+                  >
                     {student.email}
                   </a>
                 ) : (
@@ -252,7 +382,6 @@ export default function CandidateDetails() {
                 <CalendarDays size={16} />
                 {formatDate(application.appliedAt)}
               </span>
-
             </div>
           </div>
 
@@ -265,11 +394,9 @@ export default function CandidateDetails() {
       {/* Contenu principal */}
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-
         {/* Colonne principale */}
 
         <div className="grid min-w-0 gap-6">
-
           {/* Profil renseigné par l'étudiant */}
 
           <Card>
@@ -306,7 +433,9 @@ export default function CandidateDetails() {
               </InfoItem>
               <InfoItem icon={GraduationCap} label="Niveau · Filière">
                 {[profile.studyLevel, profile.fieldOfStudy]
+
                   .filter(Boolean)
+
                   .join(" · ")}
               </InfoItem>
               <InfoItem icon={ExternalLink} label="LinkedIn">
@@ -339,7 +468,6 @@ export default function CandidateDetails() {
 
           <Card>
             <div className="mb-5 flex items-center gap-3">
-
               <div className="rounded-xl bg-[#E65826]/10 p-3 text-[#E65826]">
                 <Sparkles size={20} />
               </div>
@@ -364,64 +492,52 @@ export default function CandidateDetails() {
             )}
           </Card>
 
-          {/* CV Spotlight */}
+          {/* Documents de candidature : CV et lettre en onglets */}
 
           <div>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow mb-1">
-                  Document de candidature
-                </p>
-
-                <h2 className="font-title text-2xl font-extrabold">
-                  Aperçu du CV
-                </h2>
-              </div>
-
-              <span className="rounded-full bg-[#E65826]/10 px-3 py-1 text-xs font-bold text-[#E65826]">
-                PDF
-              </span>
+            <div className="mb-4">
+              <p className="eyebrow mb-1">Documents de candidature</p>
+              <h2 className="font-title text-2xl font-extrabold">
+                {application.coverLetterSnapshot
+                  ? "CV et lettre de motivation"
+                  : "CV du candidat"}
+              </h2>
             </div>
 
             <CVSpotlight
               applicationId={id}
-              cv={application.cvSnapshot}
+              documents={[
+                {
+                  key: "cv",
+
+                  label: "CV",
+
+                  file: application.cvSnapshot,
+
+                  fetchUrl: getApplicationCv,
+                },
+
+                {
+                  key: "letter",
+
+                  label: "Lettre de motivation",
+
+                  file: application.coverLetterSnapshot,
+
+                  fetchUrl: getApplicationCoverLetter,
+                },
+              ]}
             />
           </div>
-
-          {/* Lettre de motivation (si jointe) */}
-
-          {application.coverLetterSnapshot && (
-            <div>
-              <div className="mb-4">
-                <p className="eyebrow mb-1">
-                  Document de candidature
-                </p>
-                <h2 className="font-title text-2xl font-extrabold">
-                  Lettre de motivation
-                </h2>
-              </div>
-
-              <CVSpotlight
-                applicationId={id}
-                cv={application.coverLetterSnapshot}
-                fetchUrl={getApplicationCoverLetter}
-                title="Lettre de motivation"
-              />
-            </div>
-          )}
         </div>
 
         {/* Colonne latérale */}
 
         <aside className="grid gap-6 xl:sticky xl:top-6">
-
           {/* Offre concernée */}
 
           <Card>
-            <p className="eyebrow mb-3">
-              Offre concernée
-            </p>
+            <p className="eyebrow mb-3">Offre concernée</p>
 
             <h2 className="font-title mb-4 text-xl font-extrabold">
               {internship?.title || "Offre indisponible"}
@@ -454,43 +570,64 @@ export default function CandidateDetails() {
               </h2>
             </div>
 
-            {isPending ? (
-              <>
-                <p className="mb-5 text-sm leading-relaxed text-[var(--olive-muted)]">
-                  Consultez les informations et le CV
-                  avant de présélectionner ce candidat.
-                </p>
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-[var(--creme)] p-3">
+              <span className="text-xs font-bold text-[var(--olive-muted)]">
+                Statut actuel
+              </span>
+              <StatusBadge status={application.status} />
+            </div>
 
-                <Button
-                  className="w-full"
-                  loading={busy}
-                  onClick={preselect}
-                >
-                  <CheckCircle2 size={17} />
-                  Présélectionner
-                </Button>
-              </>
-            ) : isPreselected ? (
-              <div className="rounded-xl bg-[#173B57]/10 p-4">
-                <div className="flex items-center gap-2 font-bold text-[#173B57]">
-                  <CheckCircle2 size={18} />
-                  Candidat présélectionné
-                </div>
+            <p className="mb-5 text-sm leading-relaxed text-[var(--olive-muted)]">
+              {STATUS_HELP[application.status]}
+            </p>
 
-                <p className="mt-2 text-sm text-[var(--olive-muted)]">
-                  Cette candidature a été présélectionnée.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-[#F1F2F4] p-4">
-                <p className="text-sm text-[var(--olive-muted)]">
-                  Aucune action supplémentaire disponible
-                  pour ce statut.
-                </p>
+            {actions.length > 0 && (
+              <div className="grid gap-3">
+                {actions.map((action) => (
+                  <Button
+                    key={action.status}
+                    variant={action.variant}
+                    icon={action.icon}
+                    className="w-full"
+                    loading={busy === action.status}
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      action.confirm
+                        ? setPendingAction(action)
+                        : changeStatus(action.status)
+                    }
+                  >
+                    {action.label}
+                  </Button>
+                ))}
               </div>
             )}
           </Card>
 
+          <Modal
+            open={Boolean(pendingAction)}
+            onClose={() => setPendingAction(null)}
+            title={pendingAction?.confirm?.title || ""}
+          >
+            <p className="text-sm text-[var(--olive-muted)]">
+              {pendingAction?.confirm?.text}
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <Button variant="ghost" onClick={() => setPendingAction(null)}>
+                Annuler
+              </Button>
+              <Button
+                variant={
+                  pendingAction?.variant === "danger" ? "secondary" : "primary"
+                }
+                icon={pendingAction?.icon}
+                loading={busy === pendingAction?.status}
+                onClick={() => changeStatus(pendingAction.status)}
+              >
+                {pendingAction?.confirm?.button}
+              </Button>
+            </div>
+          </Modal>
         </aside>
       </div>
 

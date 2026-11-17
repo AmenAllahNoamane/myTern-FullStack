@@ -1,4 +1,11 @@
 const Internship = require("../models/Internship");
+const Application = require("../models/Application");
+const User = require("../models/User");
+const { sanitizeRichText, toPlainText } = require("../utils/richText");
+const {
+  COMPANY_PUBLIC_FIELDS,
+  attachCompanyLogos,
+} = require("../utils/companyPublic");
 
 const escapeRegex = (value) => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -31,66 +38,116 @@ const looseRegex = (value) => {
 
 // POST /api/internships
 // Réservé aux entreprises.
+const toList = (value) =>
+  Array.isArray(value)
+    ? value.map((item) => String(item).trim()).filter(Boolean)
+    : [];
+
+// Valide et normalise les champs d'une offre (création ou modification).
+// En modification, seuls les champs envoyés sont contrôlés.
+const buildInternshipData = (body, { partial = false, current } = {}) => {
+  const data = {};
+  const has = (field) => body[field] !== undefined;
+  const requiredText = ["title", "type", "domain", "city"];
+
+  for (const field of requiredText) {
+    if (!partial || has(field)) {
+      const value = String(body[field] ?? "").trim();
+      if (!value) return { error: "Veuillez remplir tous les champs obligatoires." };
+      data[field] = value;
+    }
+  }
+
+  if (data.title && (data.title.length < 3 || data.title.length > 150)) {
+    return { error: "Le titre doit contenir entre 3 et 150 caractères." };
+  }
+
+  if (!partial || has("description")) {
+    const description = sanitizeRichText(body.description);
+    if (!toPlainText(description)) {
+      return { error: "La description est obligatoire." };
+    }
+    data.description = description;
+  }
+
+  if (!partial || has("durationValue")) {
+    const durationValue = Number(body.durationValue);
+    if (!Number.isFinite(durationValue) || durationValue < 1) {
+      return { error: "La durée doit être supérieure ou égale à 1." };
+    }
+    data.durationValue = durationValue;
+  }
+
+  if (!partial || has("durationUnit")) {
+    if (!["week", "month"].includes(body.durationUnit)) {
+      return { error: "Unité de durée invalide." };
+    }
+    data.durationUnit = body.durationUnit;
+  }
+
+  if (!partial || has("deadline")) {
+    const deadline = new Date(body.deadline);
+    const unchanged =
+      current && deadline.getTime() === new Date(current.deadline).getTime();
+    if (
+      Number.isNaN(deadline.getTime()) ||
+      (!unchanged && deadline <= new Date())
+    ) {
+      return { error: "La date limite doit être une date future valide." };
+    }
+    data.deadline = deadline;
+  }
+
+  if (!partial || has("coverLetter")) {
+    const coverLetter = body.coverLetter ?? "optional";
+    if (!["none", "optional", "required"].includes(coverLetter)) {
+      return { error: "Option de lettre de motivation invalide." };
+    }
+    data.coverLetter = coverLetter;
+  }
+
+  for (const field of ["missions", "requirements", "requiredSkills"]) {
+    if (!partial || has(field)) data[field] = toList(body[field]);
+  }
+
+  if (partial && has("status")) {
+    if (!["active", "closed"].includes(body.status)) {
+      return { error: "Statut d'offre invalide." };
+    }
+    data.status = body.status;
+  }
+
+  return { data };
+};
+
+// Charge une offre appartenant à l'entreprise connectée.
+const findOwnInternship = async (req, res) => {
+  const internship = await Internship.findById(req.params.id);
+
+  if (!internship) {
+    res.status(404).json({ message: "Offre introuvable." });
+    return null;
+  }
+
+  if (internship.company.toString() !== req.user.id) {
+    res.status(403).json({ message: "Vous ne pouvez pas modifier cette offre." });
+    return null;
+  }
+
+  return internship;
+};
+
 const createInternship = async (req, res, next) => {
   try {
-    const {
-      title,
-      description,
-      missions,
-      requirements,
-      requiredSkills,
-      type,
-      domain,
-      city,
-      durationValue,
-      durationUnit,
-      deadline,
-      coverLetter = "optional",
-    } = req.body;
+    const { data, error } = buildInternshipData(req.body || {});
 
-    if (!["none", "optional", "required"].includes(coverLetter)) {
-      return res.status(400).json({
-        message: "Option de lettre de motivation invalide.",
-      });
-    }
-
-    if (
-      !title ||
-      !description ||
-      !type ||
-      !domain ||
-      !city ||
-      !durationValue ||
-      !durationUnit ||
-      !deadline
-    ) {
-      return res.status(400).json({
-        message: "Veuillez remplir tous les champs obligatoires.",
-      });
-    }
-
-    const parsedDeadline = new Date(deadline);
-
-    if (Number.isNaN(parsedDeadline.getTime()) || parsedDeadline <= new Date()) {
-      return res.status(400).json({
-        message: "La date limite doit être une date future valide.",
-      });
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
     const internship = await Internship.create({
+      ...data,
       company: req.user.id,
-      title,
-      description,
-      missions: missions || [],
-      requirements: requirements || [],
-      requiredSkills: requiredSkills || [],
-      type,
-      domain,
-      city,
-      durationValue,
-      durationUnit,
-      deadline: parsedDeadline,
-      coverLetter,
       status: "active",
       publishedAt: new Date(),
     });
@@ -116,6 +173,7 @@ const getInternships = async (req, res, next) => {
       minDuration,
       maxDuration,
       skills,
+      q,
       page = 1,
       limit = 9,
     } = req.query;
@@ -127,6 +185,27 @@ const getInternships = async (req, res, next) => {
       status: "active",
       deadline: { $gte: new Date() },
     };
+
+    // Recherche libre : titre, description, domaine, ville, type,
+    // compétences et nom de l'entreprise (insensible aux accents).
+    const search = String(q || "").trim().slice(0, 100);
+    if (search) {
+      const pattern = looseRegex(search);
+      const companyIds = await User.find({
+        role: "company",
+        "companyProfile.companyName": pattern,
+      }).distinct("_id");
+
+      filter.$or = [
+        { title: pattern },
+        { description: pattern },
+        { domain: pattern },
+        { city: pattern },
+        { type: pattern },
+        { requiredSkills: pattern },
+        { company: { $in: companyIds } },
+      ];
+    }
 
     if (type) {
       filter.type = new RegExp(`^${escapeRegex(type.trim())}$`, "i");
@@ -190,7 +269,7 @@ const getInternships = async (req, res, next) => {
 
     const [internships, total] = await Promise.all([
       Internship.find(filter)
-        .populate("company", "fullName companyProfile.companyName")
+        .populate("company", COMPANY_PUBLIC_FIELDS)
         .sort({ publishedAt: -1 })
         .skip((currentPage - 1) * pageSize)
         .limit(pageSize),
@@ -199,7 +278,7 @@ const getInternships = async (req, res, next) => {
     ]);
 
     return res.status(200).json({
-      internships,
+      internships: await attachCompanyLogos(internships),
       pagination: {
         currentPage,
         pageSize,
@@ -222,7 +301,6 @@ const getMyInternships = async (req, res, next) => {
 
     const internshipIds = internships.map((item) => item._id);
 
-    const Application = require("../models/Application");
 
     const counts = await Application.aggregate([
       {
@@ -258,7 +336,7 @@ const getInternshipById = async (req, res, next) => {
   try {
     const internship = await Internship.findById(req.params.id).populate(
       "company",
-      "fullName companyProfile.companyName"
+      COMPANY_PUBLIC_FIELDS
     );
 
     if (!internship) {
@@ -289,13 +367,86 @@ const getInternshipById = async (req, res, next) => {
       });
     }
 
-    return res.status(200).json({ internship });
+    const [withLogo] = await attachCompanyLogos([internship]);
+    return res.status(200).json({ internship: withLogo });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/internships/:id
+// Modification (et clôture / réouverture) par l'entreprise propriétaire.
+const updateInternship = async (req, res, next) => {
+  try {
+    const internship = await findOwnInternship(req, res);
+    if (!internship) return;
+
+    const { data, error } = buildInternshipData(req.body || {}, {
+      partial: true,
+      current: internship,
+    });
+
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    // Réouvrir une offre exige une date limite encore valable.
+    const nextDeadline = data.deadline || internship.deadline;
+    if (data.status === "active" && nextDeadline <= new Date()) {
+      return res.status(400).json({
+        message:
+          "La date limite est dépassée : modifiez-la avant de réouvrir l'offre.",
+      });
+    }
+
+    internship.set(data);
+    await internship.save();
+
+    const message =
+      Object.keys(data).length === 1 && data.status
+        ? data.status === "closed"
+          ? "Offre clôturée : elle n'accepte plus de candidatures."
+          : "Offre réouverte aux candidatures."
+        : "Offre mise à jour avec succès.";
+
+    return res.status(200).json({ message, internship });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE /api/internships/:id
+// Une offre ayant reçu des candidatures ne peut pas être supprimée :
+// les étudiants doivent pouvoir continuer à suivre leur candidature.
+const deleteInternship = async (req, res, next) => {
+  try {
+    const internship = await findOwnInternship(req, res);
+    if (!internship) return;
+
+    const applicationCount = await Application.countDocuments({
+      internship: internship._id,
+    });
+
+    if (applicationCount > 0) {
+      return res.status(409).json({
+        message: `Cette offre a reçu ${applicationCount} candidature${
+          applicationCount > 1 ? "s" : ""
+        } : clôturez-la plutôt que de la supprimer.`,
+        applicationCount,
+      });
+    }
+
+    await internship.deleteOne();
+
+    return res.status(200).json({ message: "Offre supprimée." });
   } catch (error) {
     next(error);
   }
 };
 
 module.exports = {
+  updateInternship,
+  deleteInternship,
   createInternship,
   getInternships,
   getMyInternships,

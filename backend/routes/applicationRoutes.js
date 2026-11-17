@@ -12,6 +12,7 @@ const {
   getApplicationCv,
   getApplicationCoverLetter,
   preselectApplication,
+  updateApplicationStatus,
 } = require("../controllers/applicationController");
 
 router.use(protect);
@@ -51,6 +52,12 @@ router.get(
   "/:id/cover-letter",
   authorize("company", "student"),
   getApplicationCoverLetter
+);
+
+router.patch(
+  "/:id/status",
+  authorize("company"),
+  updateApplicationStatus
 );
 
 router.patch(

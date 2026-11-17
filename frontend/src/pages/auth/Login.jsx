@@ -39,7 +39,7 @@ export default function Login() {
     <AuthShell>
       <p className="eyebrow">Heureux de vous revoir</p>
       <h1 className="font-title text-4xl font-extrabold">
-        Reprenez là où vous en étiez.
+        Connectez-vous à votre espace.
       </h1>
       <p className="mb-8 text-[var(--olive-muted)]">
         Des opportunités fraîches vous attendent.

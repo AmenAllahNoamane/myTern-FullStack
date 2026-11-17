@@ -1,5 +1,6 @@
 import { Building2, CalendarClock, Mail, MapPin, Monitor } from "lucide-react"
 import Card from "../common/Card"
+import RichText from "../common/RichText"
 import SkillsList from "../ai/SkillsList"
 
 const durationLabels = { week: "semaine(s)", month: "mois" }
@@ -16,9 +17,8 @@ export default function OfferDetailsPanel({ offer }) {
         <h2 className="font-title text-xl font-extrabold">
           À propos de la mission
         </h2>
-        <p className="leading-relaxed text-[var(--olive-muted)]">
-          {offer.description}
-        </p>
+        <RichText html={offer.description} />
+
         <h3 className="font-title mt-7 text-lg font-extrabold">Missions</h3>
         {offer.missions?.length ? (
           <ul className="grid gap-3 pl-5 text-sm">

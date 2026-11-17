@@ -20,12 +20,12 @@ export default function ApplyModal({ offer, open, onClose, onSuccess }) {
     setLoading(true)
     setError("")
     try {
-      await applyToOffer(
+      const response = await applyToOffer(
         offer._id,
         choice === "other" ? file : null,
         letterRule !== "none" ? letter : null,
       )
-      onSuccess?.()
+      onSuccess?.(response.application)
       onClose()
     } catch (err) {
       setError(err.message)

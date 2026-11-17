@@ -6,17 +6,23 @@ const authorize = require("../middleware/roleMiddleware");
 const imageUpload = require("../middleware/imageUploadMiddleware");
 
 const {
-  getMyProfile,
-  updateMyProfile,
-  uploadMyAvatar,
+  getProfile,
+  updateProfile,
+  uploadPicture,
   getMyCvUrl,
 } = require("../controllers/profileController");
 
-router.use(protect, authorize("student"));
+router.use(protect);
 
-router.get("/", getMyProfile);
-router.patch("/", updateMyProfile);
-router.post("/avatar", imageUpload.single("avatar"), uploadMyAvatar);
-router.get("/cv", getMyCvUrl);
+// Étudiant : photo de profil. Entreprise : logo.
+router.get("/", authorize("student", "company"), getProfile);
+router.patch("/", authorize("student", "company"), updateProfile);
+router.post(
+  "/avatar",
+  authorize("student", "company"),
+  imageUpload.single("avatar"),
+  uploadPicture
+);
+router.get("/cv", authorize("student"), getMyCvUrl);
 
 module.exports = router;
