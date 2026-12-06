@@ -11,6 +11,13 @@ vite.config.*.timestamp-*
 logs/
 *.log
 .claude-replay.*
+
+# cv-service (Python)
+cv-service/.env
+cv-service/samples/
+cv-service/.venv/
+__pycache__/
+.pytest_cache/
 .tmp-*
 /.figma/design-context/
 

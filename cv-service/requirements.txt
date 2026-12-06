@@ -1,0 +1,10 @@
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pdfplumber==0.11.11
+groq==1.7.0
+python-dotenv==1.2.4
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0
