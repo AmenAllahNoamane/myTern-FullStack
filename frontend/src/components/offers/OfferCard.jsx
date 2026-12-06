@@ -10,6 +10,8 @@ import Badge from "../common/Badge"
 
 import Button from "../common/Button"
 
+import FavoriteButton from "../favorites/FavoriteButton"
+
 const durationLabels = { week: "semaine", month: "mois" }
 
 export default function OfferCard({
@@ -58,6 +60,7 @@ export default function OfferCard({
             {offer.title}
           </h3>
         </div>
+        <FavoriteButton offerId={offer._id} />
       </div>
       <div className="my-4 flex flex-wrap gap-3 text-xs font-semibold text-[var(--olive-muted)]">
         <span className="flex items-center gap-1">

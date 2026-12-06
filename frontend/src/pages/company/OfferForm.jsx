@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 
 import { useNavigate, useParams } from "react-router"
 
-import { AlertCircle } from "lucide-react"
+import { AlertCircle, Sparkles } from "lucide-react"
 
 import {
   createOffer,
+  generateOfferDescription,
   getOfferById,
   updateOffer,
 } from "../../services/offerService"
@@ -21,6 +22,8 @@ import Button from "../../components/common/Button"
 import Skeleton from "../../components/common/Skeleton"
 
 import RichTextEditor from "../../components/common/RichTextEditor"
+
+import Modal from "../../components/common/Modal"
 
 // Offre de l'API -> valeurs du formulaire.
 
@@ -186,6 +189,14 @@ export default function OfferForm() {
 
   const [submitted, setSubmitted] = useState(false)
 
+  const [generating, setGenerating] = useState(false)
+
+  const [aiError, setAiError] = useState("")
+
+  const [aiNotice, setAiNotice] = useState("")
+
+  const [confirmReplace, setConfirmReplace] = useState(false)
+
   const updateField = (key, value) => {
     const next = { ...form, [key]: value }
 
@@ -225,6 +236,85 @@ export default function OfferForm() {
       active = false
     }
   }, [id, isEdit])
+
+  const hasDescription = () =>
+    Boolean(form.description.replace(/<[^>]*>/g, "").trim())
+
+  // Génère une proposition modifiable à partir des champs déjà saisis.
+
+  const generateDescription = async () => {
+    setConfirmReplace(false)
+
+    setGenerating(true)
+
+    setAiError("")
+
+    setAiNotice("")
+
+    try {
+      const description = await generateOfferDescription({
+        title: form.title,
+
+        type: form.type,
+
+        domain: form.domain,
+
+        city: form.city,
+
+        durationValue: Number(form.durationValue) || undefined,
+
+        durationUnit: form.durationUnit,
+
+        requiredSkills: form.requiredSkills
+
+          .split(",")
+
+          .map((item) => item.trim())
+
+          .filter(Boolean),
+
+        missions: splitLines(form.missions),
+
+        requirements: splitLines(form.requirements),
+      })
+
+      // Mise à jour fonctionnelle : la saisie faite pendant la génération est conservée.
+
+      setForm((current) => ({ ...current, description }))
+
+      if (submitted)
+        setErrors((current) => {
+          const next = { ...current }
+
+          delete next.description
+
+          return next
+        })
+
+      setAiNotice(
+        "Proposition générée par l'IA : relisez-la et adaptez-la avant d'enregistrer.",
+      )
+    } catch (err) {
+      setAiError(err.message || "La génération a échoué. Réessayez.")
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const requestGeneration = () => {
+    if (form.title.trim().length < 3) {
+      setAiNotice("")
+
+      setAiError(
+        "Saisissez d'abord le titre de l'offre : l'IA s'en sert pour rédiger la description.",
+      )
+
+      return
+    }
+
+    if (hasDescription()) setConfirmReplace(true)
+    else generateDescription()
+  }
 
   const submit = async (event) => {
     event.preventDefault()
@@ -455,7 +545,34 @@ export default function OfferForm() {
             className="grid scroll-mt-24 gap-2 text-sm font-semibold"
             data-field="description"
           >
-            <span id="description-label">Description *</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span id="description-label">Description *</span>
+              <Button
+                type="button"
+                variant="soft"
+                icon={Sparkles}
+                loading={generating}
+                onClick={requestGeneration}
+                className="min-h-9 py-1.5"
+              >
+                {generating ? "Rédaction en cours…" : "Générer avec l'IA"}
+              </Button>
+            </div>
+            {aiError && (
+              <span
+                role="alert"
+                className="flex items-start gap-1.5 rounded-xl bg-[var(--corail-soft)] p-3 text-xs font-medium text-[var(--danger)]"
+              >
+                <AlertCircle size={14} className="mt-px shrink-0" />
+                {aiError}
+              </span>
+            )}
+            {aiNotice && (
+              <span className="flex items-start gap-1.5 rounded-xl bg-[var(--figue-soft)] p-3 text-xs font-medium text-[var(--figue)]">
+                <Sparkles size={14} className="mt-px shrink-0" />
+                {aiNotice}
+              </span>
+            )}
             <RichTextEditor
               value={form.description}
               invalid={Boolean(errors.description)}
@@ -544,6 +661,24 @@ export default function OfferForm() {
           </div>
         </Card>
       </form>
+      <Modal
+        open={confirmReplace}
+        onClose={() => setConfirmReplace(false)}
+        title="Remplacer la description ?"
+      >
+        <p className="text-sm text-[var(--olive-muted)]">
+          La description actuelle sera remplacée par une nouvelle proposition
+          rédigée par l'IA. Vous pourrez la modifier avant d'enregistrer.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" onClick={() => setConfirmReplace(false)}>
+            Annuler
+          </Button>
+          <Button icon={Sparkles} onClick={generateDescription}>
+            Remplacer
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }

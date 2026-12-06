@@ -17,6 +17,7 @@ import {
   updateProfile,
   uploadAvatar,
 } from "../../services/studentService"
+import { Link } from "react-router"
 import useAuth from "../../hooks/useAuth"
 import PageHeader from "../../components/common/PageHeader"
 import Card from "../../components/common/Card"
@@ -194,6 +195,15 @@ export default function CompanyProfile() {
         eyebrow="Votre compte"
         title="Profil de l'entreprise"
         description="Présentez votre entreprise : ces informations rassurent les candidats."
+        action={
+          user?.id && (
+            <Link to={`/entreprises/${user.id}`}>
+              <Button variant="soft" icon={ExternalLink}>
+                Voir ma page publique
+              </Button>
+            </Link>
+          )
+        }
       />
       <form onSubmit={save}>
         <Card>

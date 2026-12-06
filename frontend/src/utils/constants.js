@@ -19,6 +19,7 @@ export const APPLICATION_STATUSES = [
 export const STUDENT_NAV = [
   ["Tableau de bord", "/etudiant"],
   ["Offres", "/etudiant/offres"],
+  ["Favoris", "/etudiant/favoris"],
   ["Candidatures", "/etudiant/candidatures"],
   ["Profil et CV", "/etudiant/profil"],
 ]
@@ -26,4 +27,5 @@ export const COMPANY_NAV = [
   ["Tableau de bord", "/entreprise"],
   ["Mes offres", "/entreprise/offres"],
   ["Candidatures", "/entreprise/candidatures"],
+  ["Mes stagiaires", "/entreprise/stagiaires"],
 ]

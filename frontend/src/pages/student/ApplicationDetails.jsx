@@ -1,14 +1,18 @@
+import { useState } from "react"
+
 import {
   ArrowLeft,
   Building2,
   CalendarClock,
   MapPin,
   Timer,
+  XCircle,
 } from "lucide-react"
 
 import { Link, useParams } from "react-router"
 
 import {
+  cancelApplication,
   getApplicationCoverLetter,
   getApplicationCv,
   getStudentApplications,
@@ -34,6 +38,12 @@ import CVSpotlight from "../../components/applications/CVSpotlight"
 
 import ApplicationTracker from "../../components/applications/ApplicationTracker"
 
+import Button from "../../components/common/Button"
+
+import Modal from "../../components/common/Modal"
+
+import Toast from "../../components/common/Toast"
+
 import { formatDate } from "../../utils/helpers"
 
 const durationLabels = { week: "semaine(s)", month: "mois" }
@@ -41,9 +51,51 @@ const durationLabels = { week: "semaine(s)", month: "mois" }
 export default function ApplicationDetails() {
   const { id } = useParams()
 
-  const { data, loading, error } = useFetch(getStudentApplications, [])
+  const { data, setData, loading, error } = useFetch(getStudentApplications, [])
+
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
+  const [cancelling, setCancelling] = useState(false)
+
+  const [cancelError, setCancelError] = useState("")
+
+  const [toast, setToast] = useState("")
 
   const application = data?.find((item) => item._id === id)
+
+  const confirmCancel = async () => {
+    setCancelling(true)
+
+    setCancelError("")
+
+    try {
+      const response = await cancelApplication(id)
+
+      // On garde l'offre et l'entreprise déjà chargées (non peuplées en retour).
+      setData((current) =>
+        (current || []).map((item) =>
+          item._id === id
+            ? {
+                ...item,
+                status: response.application.status,
+                statusUpdatedAt: response.application.statusUpdatedAt,
+                statusHistory: response.application.statusHistory,
+              }
+            : item,
+        ),
+      )
+
+      setConfirmOpen(false)
+
+      setToast(response.message)
+
+      setTimeout(() => setToast(""), 3000)
+    } catch (err) {
+      setCancelError(err.message)
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   if (loading)
     return (
@@ -207,10 +259,65 @@ export default function ApplicationDetails() {
               </h2>
             </div>
             <ApplicationTracker application={application} />
+            {application.status === "pending" && (
+              <div className="mt-5 border-t border-[var(--border)] pt-5">
+                <p className="mb-3 text-sm text-[var(--olive-muted)]">
+                  Cette offre ne vous intéresse plus ? Vous pouvez retirer votre
+                  candidature tant qu'elle est en attente.
+                </p>
+                <Button
+                  variant="danger"
+                  icon={XCircle}
+                  className="w-full"
+                  onClick={() => {
+                    setCancelError("")
+                    setConfirmOpen(true)
+                  }}
+                >
+                  Annuler ma candidature
+                </Button>
+              </div>
+            )}
           </Card>
           <CompanyAboutCard company={application.company} />
         </aside>
       </div>
+      <Modal
+        open={confirmOpen}
+        onClose={() => !cancelling && setConfirmOpen(false)}
+        title="Annuler cette candidature ?"
+      >
+        <p className="text-sm text-[var(--olive-muted)]">
+          L'entreprise verra votre candidature comme « Annulée ». Cette action
+          est définitive : vous ne pourrez plus postuler à cette offre.
+        </p>
+        {cancelError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-[var(--corail-soft)] p-3 text-sm text-[var(--danger)]"
+          >
+            {cancelError}
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-3">
+          <Button
+            variant="ghost"
+            disabled={cancelling}
+            onClick={() => setConfirmOpen(false)}
+          >
+            Garder ma candidature
+          </Button>
+          <Button
+            variant="secondary"
+            icon={XCircle}
+            loading={cancelling}
+            onClick={confirmCancel}
+          >
+            Confirmer l'annulation
+          </Button>
+        </div>
+      </Modal>
+      <Toast message={toast} />
     </div>
   )
 }

@@ -23,3 +23,11 @@ export async function register(payload) {
 export async function logout() {
   return api.post("/auth/logout")
 }
+
+export async function forgotPassword(email) {
+  return api.post("/auth/forgot-password", { email })
+}
+
+export async function resetPassword(token, password) {
+  return api.post("/auth/reset-password", { token, password })
+}

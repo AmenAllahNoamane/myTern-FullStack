@@ -16,12 +16,22 @@ const protect = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await User.findById(decoded.id).select(
-      "_id role isActive"
+      "_id role isActive passwordChangedAt"
     );
 
     if (!user || !user.isActive) {
       return res.status(401).json({
         message: "Compte inexistant ou désactivé.",
+      });
+    }
+
+    // Jeton émis avant un changement de mot de passe : session révoquée.
+    if (
+      user.passwordChangedAt &&
+      decoded.iat * 1000 < user.passwordChangedAt.getTime() - 1000
+    ) {
+      return res.status(401).json({
+        message: "Session expirée : veuillez vous reconnecter.",
       });
     }
 

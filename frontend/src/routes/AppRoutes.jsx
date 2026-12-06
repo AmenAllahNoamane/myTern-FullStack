@@ -27,6 +27,18 @@ export const router = createBrowserRouter([
         path: "inscription",
         lazy: lazy(() => import("../pages/auth/Register")),
       },
+      {
+        path: "mot-de-passe-oublie",
+        lazy: lazy(() => import("../pages/auth/ForgotPassword")),
+      },
+      {
+        path: "reinitialiser-mot-de-passe",
+        lazy: lazy(() => import("../pages/auth/ResetPassword")),
+      },
+      {
+        path: "entreprises/:id",
+        lazy: lazy(() => import("../pages/public/CompanyPage")),
+      },
     ],
   },
   {
@@ -59,6 +71,14 @@ export const router = createBrowserRouter([
           {
             path: "candidatures/:id",
             lazy: lazy(() => import("../pages/student/ApplicationDetails")),
+          },
+          {
+            path: "favoris",
+            lazy: lazy(() => import("../pages/student/Favorites")),
+          },
+          {
+            path: "notifications",
+            lazy: lazy(() => import("../pages/shared/Notifications")),
           },
         ],
       },
@@ -102,6 +122,14 @@ export const router = createBrowserRouter([
           {
             path: "candidatures/:id",
             lazy: lazy(() => import("../pages/company/CandidateDetails")),
+          },
+          {
+            path: "stagiaires",
+            lazy: lazy(() => import("../pages/company/Interns")),
+          },
+          {
+            path: "notifications",
+            lazy: lazy(() => import("../pages/shared/Notifications")),
           },
         ],
       },

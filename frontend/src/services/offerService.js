@@ -26,3 +26,9 @@ export async function updateOffer(id, payload) {
 export async function deleteOffer(id) {
   return api.delete(`/internships/${id}`)
 }
+
+// Proposition de description rédigée par l'IA à partir des champs saisis.
+export async function generateOfferDescription(fields) {
+  const response = await api.post("/internships/generate-description", fields)
+  return response.description
+}

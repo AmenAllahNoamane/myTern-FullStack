@@ -28,6 +28,8 @@ import OfferDetailsPanel from "../../components/offers/OfferDetailsPanel"
 
 import ApplyModal from "../../components/applications/ApplyModal"
 
+import FavoriteButton from "../../components/favorites/FavoriteButton"
+
 export default function OfferDetails() {
   const { id } = useParams()
 
@@ -93,6 +95,7 @@ export default function OfferDetails() {
                   {companyName}
                 </p>
               </div>
+              <FavoriteButton offerId={offer._id} withLabel />
             </div>
           </Card>
           <OfferDetailsPanel offer={offer} />

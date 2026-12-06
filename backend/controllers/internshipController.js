@@ -6,6 +6,11 @@ const {
   COMPANY_PUBLIC_FIELDS,
   attachCompanyLogos,
 } = require("../utils/companyPublic");
+const { notifyNewOffer } = require("../services/notificationService");
+const {
+  generateOfferDescription,
+  normalizeOfferFields,
+} = require("../services/aiService");
 
 const escapeRegex = (value) => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -150,6 +155,16 @@ const createInternship = async (req, res, next) => {
       company: req.user.id,
       status: "active",
       publishedAt: new Date(),
+    });
+
+    const company = await User.findById(req.user.id)
+      .select("fullName companyProfile.companyName")
+      .lean();
+
+    // Envoi en arrière-plan : la publication n'attend pas les notifications.
+    notifyNewOffer({
+      internship,
+      companyName: company?.companyProfile?.companyName || company?.fullName,
     });
 
     return res.status(201).json({
@@ -444,7 +459,32 @@ const deleteInternship = async (req, res, next) => {
   }
 };
 
+// POST /api/internships/generate-description
+// Rédaction d'une proposition de description par IA (modifiable ensuite).
+const generateInternshipDescription = async (req, res, next) => {
+  try {
+    const company = await User.findById(req.user.id)
+      .select("companyProfile.companyName")
+      .lean();
+
+    const fields = normalizeOfferFields(
+      req.body || {},
+      company?.companyProfile?.companyName
+    );
+
+    const description = await generateOfferDescription(fields);
+
+    return res.status(200).json({ description });
+  } catch (error) {
+    if (error.name === "AiServiceError") {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+    next(error);
+  }
+};
+
 module.exports = {
+  generateInternshipDescription,
   updateInternship,
   deleteInternship,
   createInternship,

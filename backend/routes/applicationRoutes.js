@@ -13,6 +13,7 @@ const {
   getApplicationCoverLetter,
   preselectApplication,
   updateApplicationStatus,
+  cancelApplication,
 } = require("../controllers/applicationController");
 
 router.use(protect);
@@ -32,6 +33,12 @@ router.get(
   "/student",
   authorize("student"),
   getMyApplications
+);
+
+router.patch(
+  "/:id/cancel",
+  authorize("student"),
+  cancelApplication
 );
 
 // Routes entreprise.

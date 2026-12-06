@@ -11,7 +11,17 @@ const {
   getInternshipById,
   updateInternship,
   deleteInternship,
+  generateInternshipDescription,
 } = require("../controllers/internshipController");
+const createRateLimiter = require("../utils/rateLimit");
+
+// Génération IA : 10 demandes par minute et par entreprise.
+const aiLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 10,
+  keyGenerator: (req) => req.user.id,
+  message: "Trop de générations en peu de temps. Patientez une minute.",
+});
 
 router.use(protect);
 
@@ -32,6 +42,13 @@ router.post(
   "/",
   authorize("company"),
   createInternship
+);
+
+router.post(
+  "/generate-description",
+  authorize("company"),
+  aiLimiter,
+  generateInternshipDescription
 );
 
 router.get(

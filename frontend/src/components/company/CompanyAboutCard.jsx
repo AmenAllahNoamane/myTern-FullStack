@@ -1,10 +1,20 @@
-import { Building2, ExternalLink, Globe, MapPin, Users } from "lucide-react"
+import {
+  ArrowRight,
+  Building2,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Users,
+} from "lucide-react"
+import { Link, useLocation } from "react-router"
 import Card from "../common/Card"
 import CompanyLogo from "./CompanyLogo"
 
 // Présentation publique de l'entreprise, affichée aux étudiants.
 export default function CompanyAboutCard({ company }) {
+  const location = useLocation()
   if (!company) return null
+  const publicPath = company._id ? `/entreprises/${company._id}` : ""
   const profile = company.companyProfile || {}
   const name = profile.companyName || company.fullName || "Entreprise"
   const facts = [
@@ -53,6 +63,16 @@ export default function CompanyAboutCard({ company }) {
           {profile.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
           <ExternalLink size={14} />
         </a>
+      )}
+
+      {publicPath && location.pathname !== publicPath && (
+        <Link
+          to={publicPath}
+          className="mt-4 flex items-center gap-2 text-sm font-bold text-[var(--corail)] hover:underline"
+        >
+          Voir la page de l'entreprise
+          <ArrowRight size={16} />
+        </Link>
       )}
     </Card>
   )

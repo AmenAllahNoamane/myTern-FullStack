@@ -33,3 +33,7 @@ export async function getApplicationCv(id) {
 export async function updateApplicationStatus(id, status) {
   return api.patch(`/applications/${id}/status`, { status })
 }
+
+export async function cancelApplication(id) {
+  return api.patch(`/applications/${id}/cancel`)
+}

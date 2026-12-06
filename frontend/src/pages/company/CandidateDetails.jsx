@@ -16,6 +16,7 @@ import {
   Star,
   XCircle,
   RotateCcw,
+  Award,
 } from "lucide-react"
 
 import { Link, useParams } from "react-router"
@@ -48,6 +49,8 @@ import SkillsList from "../../components/ai/SkillsList"
 import StatusBadge from "../../components/applications/StatusBadge"
 
 import CVSpotlight from "../../components/applications/CVSpotlight"
+
+import CandidateRecommendations from "../../components/recommendations/CandidateRecommendations"
 
 import { formatDate } from "../../utils/helpers"
 
@@ -214,6 +217,10 @@ export default function CandidateDetails() {
   const [toast, setToast] = useState("")
 
   const [toastVariant, setToastVariant] = useState("success")
+
+  const [tab, setTab] = useState("profile")
+
+  const [recommendationCount, setRecommendationCount] = useState(null)
 
   const application = data?.find((item) => item._id === id)
 
@@ -397,138 +404,201 @@ export default function CandidateDetails() {
         {/* Colonne principale */}
 
         <div className="grid min-w-0 gap-6">
-          {/* Profil renseigné par l'étudiant */}
+          {/* Onglets */}
 
-          <Card>
-            <div className="mb-5 flex items-center gap-3">
-              <div className="rounded-xl bg-[#E65826]/10 p-3 text-[#E65826]">
-                <UserRound size={20} />
-              </div>
-              <div>
-                <h2 className="font-title text-xl font-extrabold">
-                  Profil du candidat
-                </h2>
-                <p className="text-xs text-[var(--olive-muted)]">
-                  Informations renseignées par le candidat
-                </p>
-              </div>
-            </div>
+          <div
+            role="tablist"
+            aria-label="Informations du candidat"
+            className="no-scrollbar flex gap-2 overflow-x-auto"
+          >
+            {[
+              ["profile", "Profil et documents", UserRound],
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <InfoItem icon={Phone} label="Téléphone">
-                {profile.phone && (
-                  <a
-                    href={`tel:${profile.phone.replace(/\s/g, "")}`}
-                    className="hover:underline"
-                  >
-                    {profile.phone}
-                  </a>
-                )}
-              </InfoItem>
-              <InfoItem icon={MapPin} label="Adresse">
-                {[profile.address, profile.city].filter(Boolean).join(", ")}
-              </InfoItem>
-              <InfoItem icon={GraduationCap} label="Établissement">
-                {profile.university}
-              </InfoItem>
-              <InfoItem icon={GraduationCap} label="Niveau · Filière">
-                {[profile.studyLevel, profile.fieldOfStudy]
+              [
+                "recommendations",
 
-                  .filter(Boolean)
+                `Recommandations${
+                  recommendationCount !== null ? ` (${recommendationCount})` : ""
+                }`,
 
-                  .join(" · ")}
-              </InfoItem>
-              <InfoItem icon={ExternalLink} label="LinkedIn">
-                {profile.linkedinUrl && (
-                  <a
-                    href={profile.linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[var(--figue)] hover:underline"
-                  >
-                    Voir le profil LinkedIn
-                  </a>
-                )}
-              </InfoItem>
-            </div>
-
-            {profile.bio && (
-              <>
-                <h3 className="font-title mt-6 text-base font-extrabold">
-                  À propos
-                </h3>
-                <p className="mb-0 whitespace-pre-line text-sm leading-relaxed text-[var(--olive-muted)]">
-                  {profile.bio}
-                </p>
-              </>
-            )}
-          </Card>
-
-          {/* Compétences */}
-
-          <Card>
-            <div className="mb-5 flex items-center gap-3">
-              <div className="rounded-xl bg-[#E65826]/10 p-3 text-[#E65826]">
-                <Sparkles size={20} />
-              </div>
-
-              <div>
-                <h2 className="font-title text-xl font-extrabold">
-                  Compétences
-                </h2>
-
-                <p className="text-xs text-[var(--olive-muted)]">
-                  Compétences renseignées par le candidat
-                </p>
-              </div>
-            </div>
-
-            {skills.length > 0 ? (
-              <SkillsList skills={skills} />
-            ) : (
-              <p className="text-sm text-[var(--olive-muted)]">
-                Aucune compétence renseignée.
-              </p>
-            )}
-          </Card>
-
-          {/* Documents de candidature : CV et lettre en onglets */}
-
-          <div>
-            <div className="mb-4">
-              <p className="eyebrow mb-1">Documents de candidature</p>
-              <h2 className="font-title text-2xl font-extrabold">
-                {application.coverLetterSnapshot
-                  ? "CV et lettre de motivation"
-                  : "CV du candidat"}
-              </h2>
-            </div>
-
-            <CVSpotlight
-              applicationId={id}
-              documents={[
-                {
-                  key: "cv",
-
-                  label: "CV",
-
-                  file: application.cvSnapshot,
-
-                  fetchUrl: getApplicationCv,
-                },
-
-                {
-                  key: "letter",
-
-                  label: "Lettre de motivation",
-
-                  file: application.coverLetterSnapshot,
-
-                  fetchUrl: getApplicationCoverLetter,
-                },
-              ]}
-            />
+                Award,
+              ],
+            ].map(([value, label, Icon]) => (
+              <Button
+                key={value}
+                role="tab"
+                id={`tab-${value}`}
+                aria-selected={tab === value}
+                aria-controls={`panel-${value}`}
+                variant={tab === value ? "primary" : "soft"}
+                icon={Icon}
+                onClick={() => setTab(value)}
+              >
+                {label}
+              </Button>
+            ))}
           </div>
+
+          {tab === "recommendations" ? (
+            <div
+              role="tabpanel"
+              id="panel-recommendations"
+              aria-labelledby="tab-recommendations"
+            >
+              {student?._id ? (
+                <CandidateRecommendations
+                  studentId={student._id}
+                  applicationId={application._id}
+                  applicationStatus={application.status}
+                  onCountChange={setRecommendationCount}
+                />
+              ) : (
+                <Card className="text-sm text-[var(--olive-muted)]">
+                  Le compte de ce candidat n'est plus disponible.
+                </Card>
+              )}
+            </div>
+          ) : (
+            <div
+              role="tabpanel"
+              id="panel-profile"
+              aria-labelledby="tab-profile"
+              className="grid min-w-0 gap-6"
+            >
+              {/* Profil renseigné par l'étudiant */}
+
+              <Card>
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="rounded-xl bg-[#E65826]/10 p-3 text-[#E65826]">
+                    <UserRound size={20} />
+                  </div>
+                  <div>
+                    <h2 className="font-title text-xl font-extrabold">
+                      Profil du candidat
+                    </h2>
+                    <p className="text-xs text-[var(--olive-muted)]">
+                      Informations renseignées par le candidat
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <InfoItem icon={Phone} label="Téléphone">
+                    {profile.phone && (
+                      <a
+                        href={`tel:${profile.phone.replace(/\s/g, "")}`}
+                        className="hover:underline"
+                      >
+                        {profile.phone}
+                      </a>
+                    )}
+                  </InfoItem>
+                  <InfoItem icon={MapPin} label="Adresse">
+                    {[profile.address, profile.city].filter(Boolean).join(", ")}
+                  </InfoItem>
+                  <InfoItem icon={GraduationCap} label="Établissement">
+                    {profile.university}
+                  </InfoItem>
+                  <InfoItem icon={GraduationCap} label="Niveau · Filière">
+                    {[profile.studyLevel, profile.fieldOfStudy]
+
+                      .filter(Boolean)
+
+                      .join(" · ")}
+                  </InfoItem>
+                  <InfoItem icon={ExternalLink} label="LinkedIn">
+                    {profile.linkedinUrl && (
+                      <a
+                        href={profile.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[var(--figue)] hover:underline"
+                      >
+                        Voir le profil LinkedIn
+                      </a>
+                    )}
+                  </InfoItem>
+                </div>
+
+                {profile.bio && (
+                  <>
+                    <h3 className="font-title mt-6 text-base font-extrabold">
+                      À propos
+                    </h3>
+                    <p className="mb-0 whitespace-pre-line text-sm leading-relaxed text-[var(--olive-muted)]">
+                      {profile.bio}
+                    </p>
+                  </>
+                )}
+              </Card>
+
+              {/* Compétences */}
+
+              <Card>
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="rounded-xl bg-[#E65826]/10 p-3 text-[#E65826]">
+                    <Sparkles size={20} />
+                  </div>
+
+                  <div>
+                    <h2 className="font-title text-xl font-extrabold">
+                      Compétences
+                    </h2>
+
+                    <p className="text-xs text-[var(--olive-muted)]">
+                      Compétences renseignées par le candidat
+                    </p>
+                  </div>
+                </div>
+
+                {skills.length > 0 ? (
+                  <SkillsList skills={skills} />
+                ) : (
+                  <p className="text-sm text-[var(--olive-muted)]">
+                    Aucune compétence renseignée.
+                  </p>
+                )}
+              </Card>
+
+              {/* Documents de candidature : CV et lettre en onglets */}
+
+              <div>
+                <div className="mb-4">
+                  <p className="eyebrow mb-1">Documents de candidature</p>
+                  <h2 className="font-title text-2xl font-extrabold">
+                    {application.coverLetterSnapshot
+                      ? "CV et lettre de motivation"
+                      : "CV du candidat"}
+                  </h2>
+                </div>
+
+                <CVSpotlight
+                  applicationId={id}
+                  documents={[
+                    {
+                      key: "cv",
+
+                      label: "CV",
+
+                      file: application.cvSnapshot,
+
+                      fetchUrl: getApplicationCv,
+                    },
+
+                    {
+                      key: "letter",
+
+                      label: "Lettre de motivation",
+
+                      file: application.coverLetterSnapshot,
+
+                      fetchUrl: getApplicationCoverLetter,
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Colonne latérale */}

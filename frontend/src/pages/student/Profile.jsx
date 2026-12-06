@@ -29,6 +29,7 @@ import Input from "../../components/common/Input"
 import Avatar from "../../components/common/Avatar"
 import Skeleton from "../../components/common/Skeleton"
 import Toast from "../../components/common/Toast"
+import RecommendationsSection from "../../components/recommendations/RecommendationsSection"
 
 const studyLevels = [
   "Licence 1",
@@ -613,6 +614,7 @@ export default function Profile() {
           </label>
         </Card>
       </div>
+      <RecommendationsSection />
       <Toast message={toast.message} variant={toast.variant} />
     </div>
   )

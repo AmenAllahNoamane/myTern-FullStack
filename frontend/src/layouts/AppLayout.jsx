@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
 import {
+  Bell,
   BriefcaseBusiness,
   FileCheck2,
+  GraduationCap,
+  Heart,
   Home,
   LogOut,
   Menu,
@@ -14,12 +17,17 @@ import useAuth from "../hooks/useAuth"
 import Avatar from "../components/common/Avatar"
 import Button from "../components/common/Button"
 import Logo from "../components/common/Logo"
+import NotificationBell from "../components/notifications/NotificationBell"
+import { NotificationsProvider } from "../context/NotificationsContext"
 
 const navIcons = {
   "Tableau de bord": Home,
   Offres: BriefcaseBusiness,
+  Favoris: Heart,
+  Notifications: Bell,
   "Mes offres": BriefcaseBusiness,
   Candidatures: FileCheck2,
+  "Mes stagiaires": GraduationCap,
   Profil: UserRound,
   "Profil et CV": UserRound,
 }
@@ -40,7 +48,12 @@ export default function AppLayout({ role, nav }) {
   const sidebarContent = (
     <>
       <div className="border-b border-[var(--border)] px-6 py-6">
-        <Logo to={root} className="w-40" />
+        <div className="flex items-center justify-between gap-3">
+          <Logo to={root} className="w-40" />
+          <div className="hidden lg:block">
+            <NotificationBell root={root} align="left" />
+          </div>
+        </div>
         <p className="mb-0 mt-3 text-xs font-semibold text-[var(--olive-muted)]">
           {role === "company"
             ? "Espace recruteur"
@@ -100,44 +113,47 @@ export default function AppLayout({ role, nav }) {
   )
 
   return (
-    <div className="min-h-screen bg-[var(--creme)]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-[var(--border)] bg-[var(--papier)] lg:flex">
-        {sidebarContent}
-      </aside>
+    <NotificationsProvider>
+      <div className="min-h-screen bg-[var(--creme)]">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-[var(--border)] bg-[var(--papier)] lg:flex">
+          {sidebarContent}
+        </aside>
 
-      <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-[var(--border)] bg-[var(--papier)]/95 px-4 backdrop-blur-xl lg:hidden">
-        <Logo to={root} className="w-32" />
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            className="h-11 w-11 p-0"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Ouvrir le menu"
-          >
-            <Menu />
-          </Button>
-        </div>
-      </header>
-
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 bg-[var(--encre)]/40 backdrop-blur-sm lg:hidden">
-          <aside className="flex h-full w-[min(88vw,320px)] flex-col bg-[var(--papier)] shadow-[var(--shadow-lift)]">
+        <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-[var(--border)] bg-[var(--papier)]/95 px-4 backdrop-blur-xl lg:hidden">
+          <Logo to={root} className="w-32" />
+          <div className="flex items-center gap-2">
+            <NotificationBell root={root} />
             <Button
               variant="ghost"
-              className="absolute left-[min(calc(88vw-3.25rem),268px)] top-4 h-10 w-10 p-0"
-              onClick={() => setMenuOpen(false)}
-              aria-label="Fermer le menu"
+              className="h-11 w-11 p-0"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Ouvrir le menu"
             >
-              <X />
+              <Menu />
             </Button>
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
+          </div>
+        </header>
 
-      <main className="lg:pl-72">
-        <Outlet />
-      </main>
-    </div>
+        {menuOpen && (
+          <div className="fixed inset-0 z-50 bg-[var(--encre)]/40 backdrop-blur-sm lg:hidden">
+            <aside className="flex h-full w-[min(88vw,320px)] flex-col bg-[var(--papier)] shadow-[var(--shadow-lift)]">
+              <Button
+                variant="ghost"
+                className="absolute left-[min(calc(88vw-3.25rem),268px)] top-4 h-10 w-10 p-0"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Fermer le menu"
+              >
+                <X />
+              </Button>
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
+        <main className="lg:pl-72">
+          <Outlet />
+        </main>
+      </div>
+    </NotificationsProvider>
   )
 }

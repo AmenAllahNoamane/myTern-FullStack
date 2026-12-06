@@ -70,6 +70,12 @@ export default function Login() {
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
+        <Link
+          to="/mot-de-passe-oublie"
+          className="-mt-2 justify-self-end text-sm font-bold text-[var(--figue)] hover:underline"
+        >
+          Mot de passe oublié ?
+        </Link>
         {error && (
           <p className="mb-0 rounded-xl bg-[var(--corail-soft)] p-3 text-sm text-[var(--danger)]">
             {error}

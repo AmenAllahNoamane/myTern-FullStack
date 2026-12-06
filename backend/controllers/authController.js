@@ -1,6 +1,20 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const { createSignedUrl } = require("../utils/storage");
+const {
+  createResetToken,
+  hashToken,
+  isResetTokenFormat,
+} = require("../utils/tokens");
+const { sendPasswordResetEmail } = require("../services/emailService");
+
+const RESET_TOKEN_TTL_MINUTES = 30;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const FORGOT_PASSWORD_MESSAGE =
+  "Si un compte est associé à cette adresse, un email de réinitialisation vient d'être envoyé.";
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -149,8 +163,110 @@ const logout = (req, res) => {
   });
 };
 
+// POST /api/auth/forgot-password
+// La réponse est identique que le compte existe ou non.
+const forgotPassword = async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+
+    if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({
+        message: "Veuillez saisir une adresse email valide.",
+      });
+    }
+
+    const user = await User.findOne({ email, isActive: true });
+
+    if (user) {
+      const { token, hash } = createResetToken();
+
+      user.passwordResetTokenHash = hash;
+      user.passwordResetExpires = new Date(
+        Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000
+      );
+      await user.save({ validateBeforeSave: false });
+
+      const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
+
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          fullName: user.fullName,
+          resetUrl: `${clientUrl}/reinitialiser-mot-de-passe?token=${token}`,
+          expiresInMinutes: RESET_TOKEN_TTL_MINUTES,
+        });
+      } catch (error) {
+        console.error("Envoi de l'email de réinitialisation impossible :", error.message);
+
+        user.passwordResetTokenHash = undefined;
+        user.passwordResetExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+
+        return res.status(503).json({
+          message: "L'email n'a pas pu être envoyé. Veuillez réessayer plus tard.",
+        });
+      }
+    }
+
+    return res.status(200).json({ message: FORGOT_PASSWORD_MESSAGE });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/auth/reset-password
+// Jeton à usage unique : il est effacé dès que le mot de passe est changé.
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body || {};
+
+    if (!isResetTokenFormat(token)) {
+      return res.status(400).json({
+        message: "Ce lien de réinitialisation est invalide ou a expiré.",
+      });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < PASSWORD_MIN_LENGTH ||
+      password.length > PASSWORD_MAX_LENGTH
+    ) {
+      return res.status(400).json({
+        message: `Le mot de passe doit contenir entre ${PASSWORD_MIN_LENGTH} et ${PASSWORD_MAX_LENGTH} caractères.`,
+      });
+    }
+
+    const user = await User.findOne({
+      passwordResetTokenHash: hashToken(token),
+      passwordResetExpires: { $gt: new Date() },
+      isActive: true,
+    }).select("+passwordResetTokenHash +passwordResetExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Ce lien de réinitialisation est invalide ou a expiré.",
+      });
+    }
+
+    user.password = password;
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpires = undefined;
+    user.passwordChangedAt = new Date();
+    await user.save();
+
+    return res.status(200).json({
+      message: "Votre mot de passe a été modifié. Vous pouvez vous connecter.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   logout,
+  forgotPassword,
+  resetPassword,
+  RESET_TOKEN_TTL_MINUTES,
 };

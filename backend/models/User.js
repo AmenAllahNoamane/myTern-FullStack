@@ -45,6 +45,11 @@ const studentProfileSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Offres mises en favori par l'étudiant.
+    favorites: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Internship" }],
+      default: [],
+    },
     // Chemin de la photo de profil dans Supabase Storage.
     avatarPath: { type: String, trim: true, default: "" },
     phone: { type: String, trim: true, maxlength: 20, default: "" },
@@ -150,6 +155,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    // Réinitialisation du mot de passe : seule l'empreinte SHA-256
+    // du jeton est conservée, jamais le jeton lui-même.
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+
+    passwordResetExpires: {
+      type: Date,
+      select: false,
+    },
+
+    // Les sessions ouvertes avant cette date sont invalidées.
+    passwordChangedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -157,12 +179,16 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform: function (doc, ret) {
         delete ret.password;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpires;
         return ret;
       },
     },
     toObject: {
       transform: function (doc, ret) {
         delete ret.password;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpires;
         return ret;
       },
     },
@@ -214,6 +240,8 @@ userSchema.pre("save", async function () {
 
   this.password = await bcrypt.hash(this.password, 12);
 });
+
+userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
 
 // Méthode utilisée lors de la connexion.
 userSchema.methods.comparePassword = async function (candidatePassword) {

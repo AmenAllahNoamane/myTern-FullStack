@@ -12,6 +12,10 @@ const {
   isPdf,
   deleteFile,
 } = require("../utils/storage");
+const {
+  notifyNewApplication,
+  notifyStatusChange,
+} = require("../services/notificationService");
 
 // Informations du profil étudiant visibles par l'entreprise.
 // Le CV de profil et la date de naissance restent privés.
@@ -156,6 +160,12 @@ const createApplication = async (req, res, next) => {
       status: "pending",
       appliedAt: new Date(),
       statusUpdatedAt: new Date(),
+    });
+
+    await notifyNewApplication({
+      application,
+      internship,
+      studentName: student.fullName,
     });
 
     return res.status(201).json({
@@ -395,6 +405,16 @@ const changeStatus = async (req, res, next, nextStatus) => {
 
     await application.save();
 
+    const internship = await Internship.findById(application.internship)
+      .select("title")
+      .lean();
+
+    await notifyStatusChange({
+      application,
+      internshipTitle: internship?.title,
+      status: nextStatus,
+    });
+
     return res.status(200).json({
       message: STATUS_MESSAGES[nextStatus],
       application,
@@ -412,7 +432,67 @@ const updateApplicationStatus = (req, res, next) =>
 const preselectApplication = (req, res, next) =>
   changeStatus(req, res, next, "preselected");
 
+// PATCH /api/applications/:id/cancel
+// L'étudiant auteur annule sa candidature tant qu'elle est en attente.
+const cancelApplication = async (req, res, next) => {
+  try {
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return res.status(404).json({ message: "Candidature introuvable." });
+    }
+
+    if (application.student.toString() !== req.user.id) {
+      return res.status(403).json({
+        message: "Vous ne pouvez pas annuler cette candidature.",
+      });
+    }
+
+    if (application.status !== "pending") {
+      return res.status(400).json({
+        message:
+          application.status === "cancelled"
+            ? "Cette candidature est déjà annulée."
+            : "Seule une candidature en attente peut être annulée.",
+      });
+    }
+
+    const now = new Date();
+
+    // Condition sur le statut : l'entreprise a pu agir entre-temps.
+    const updated = await Application.findOneAndUpdate(
+      { _id: application._id, student: req.user.id, status: "pending" },
+      {
+        $set: { status: "cancelled", statusUpdatedAt: now },
+        $push: {
+          statusHistory: {
+            status: "cancelled",
+            changedAt: now,
+            changedBy: req.user.id,
+          },
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (!updated) {
+      return res.status(409).json({
+        message:
+          "Le statut de cette candidature vient de changer : elle ne peut plus être annulée.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Candidature annulée.",
+      application: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
+  cancelApplication,
   createApplication,
   getMyApplications,
   getCompanyApplications,
