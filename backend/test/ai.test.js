@@ -238,3 +238,16 @@ test("format OpenAI : contenu filtré → 422", async () => {
     { statusCode: 422 }
   );
 });
+
+test("US33 : les mots-clés saisis sont transmis à l'IA (liste ou texte)", () => {
+  const fromList = buildPrompt(
+    normalizeOfferFields({ title: "Stage Mobile", keywords: ["Flutter", " agile ", ""] })
+  );
+  assert.match(fromList, /Mots-clés à intégrer : Flutter, agile/);
+
+  const fromText = normalizeOfferFields({ title: "Stage Mobile", keywords: "a, b,, c" });
+  assert.deepEqual(fromText.keywords, ["a", "b", "c"]);
+
+  const none = buildPrompt(normalizeOfferFields({ title: "Stage Mobile" }));
+  assert.equal(none.includes("Mots-clés"), false);
+});

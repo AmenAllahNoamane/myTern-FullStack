@@ -195,6 +195,9 @@ export default function OfferForm() {
 
   const [aiNotice, setAiNotice] = useState("")
 
+  // US33 : mots-clés libres pour guider la génération (non enregistrés avec l'offre).
+  const [keywords, setKeywords] = useState("")
+
   const [confirmReplace, setConfirmReplace] = useState(false)
 
   const updateField = (key, value) => {
@@ -276,6 +279,11 @@ export default function OfferForm() {
         missions: splitLines(form.missions),
 
         requirements: splitLines(form.requirements),
+
+        keywords: keywords
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
       })
 
       // Mise à jour fonctionnelle : la saisie faite pendant la génération est conservée.
@@ -558,6 +566,13 @@ export default function OfferForm() {
                 {generating ? "Rédaction en cours…" : "Générer avec l'IA"}
               </Button>
             </div>
+            <Input
+              label="Mots-clés pour l'IA (facultatif, séparés par des virgules)"
+              placeholder="ex. agile, télétravail partiel, application mobile, équipe de 5"
+              maxLength={300}
+              value={keywords}
+              onChange={(event) => setKeywords(event.target.value)}
+            />
             {aiError && (
               <span
                 role="alert"

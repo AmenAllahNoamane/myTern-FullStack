@@ -90,6 +90,14 @@ const normalizeOfferFields = (body = {}, companyName = "") => {
     requiredSkills: cleanList(body.requiredSkills, 20),
     missions: cleanList(body.missions),
     requirements: cleanList(body.requirements),
+    // US33 : mots-clés libres saisis par l'entreprise.
+    keywords: (Array.isArray(body.keywords)
+      ? body.keywords
+      : String(body.keywords || "").split(",")
+    )
+      .map((item) => clean(item, 60))
+      .filter(Boolean)
+      .slice(0, 15),
     companyName: clean(companyName, 150),
   };
 
@@ -117,6 +125,7 @@ const buildPrompt = (fields) => {
     fields.missions.length && `Missions :\n- ${fields.missions.join("\n- ")}`,
     fields.requirements.length &&
       `Prérequis :\n- ${fields.requirements.join("\n- ")}`,
+    fields.keywords?.length && `Mots-clés à intégrer : ${fields.keywords.join(", ")}`,
   ].filter(Boolean);
 
   return `Rédige la description de cette offre de stage.\n\n<offre>\n${lines.join("\n")}\n</offre>`;
