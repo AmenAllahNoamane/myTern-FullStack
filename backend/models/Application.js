@@ -141,6 +141,25 @@ const applicationSchema = new mongoose.Schema(
       default: Date.now,
       required: true,
     },
+
+    // Dernier résumé IA du candidat pour cette offre (US32).
+    // Outil interne de l'entreprise : jamais renvoyé à l'étudiant.
+    aiSummary: {
+      type: new mongoose.Schema(
+        {
+          pointsForts: { type: [String], default: [] },
+          manques: { type: [String], default: [] },
+          acquises: { type: [String], default: [] },
+          manquantes: { type: [String], default: [] },
+          resume: { type: String, default: "" },
+          model: { type: String, default: "" },
+          generatedAt: { type: Date, default: Date.now },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+      select: false,
+    },
   },
   {
     timestamps: true,

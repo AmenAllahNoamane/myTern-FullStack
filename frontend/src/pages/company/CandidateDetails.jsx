@@ -50,6 +50,8 @@ import StatusBadge from "../../components/applications/StatusBadge"
 
 import MatchBadge from "../../components/matching/MatchBadge"
 
+import CandidateSummaryCard from "../../components/ai/CandidateSummaryCard"
+
 import CVSpotlight from "../../components/applications/CVSpotlight"
 
 import CandidateRecommendations from "../../components/recommendations/CandidateRecommendations"
@@ -561,6 +563,10 @@ export default function CandidateDetails() {
                   </p>
                 )}
               </Card>
+
+              {/* US32 : résumé IA du candidat pour cette offre */}
+
+              <CandidateSummaryCard applicationId={id} />
 
               {/* Documents de candidature : CV et lettre en onglets */}
 

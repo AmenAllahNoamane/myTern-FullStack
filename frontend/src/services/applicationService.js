@@ -37,3 +37,14 @@ export async function updateApplicationStatus(id, status) {
 export async function cancelApplication(id) {
   return api.patch(`/applications/${id}/cancel`)
 }
+
+// US32 : résumé IA du candidat (dernier résumé enregistré, puis génération).
+export async function getCandidateSummary(applicationId) {
+  const response = await api.get(`/applications/${applicationId}/summary`)
+  return response.summary
+}
+
+export async function generateCandidateSummary(applicationId) {
+  const response = await api.post(`/applications/${applicationId}/summary`)
+  return response.summary
+}

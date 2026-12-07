@@ -15,6 +15,10 @@ const {
   updateApplicationStatus,
   cancelApplication,
 } = require("../controllers/applicationController");
+const {
+  getCandidateSummary,
+  generateCandidateSummary,
+} = require("../controllers/summaryController");
 
 router.use(protect);
 
@@ -72,5 +76,9 @@ router.patch(
   authorize("company"),
   preselectApplication
 );
+
+// US32 : résumé IA du candidat (entreprise destinataire uniquement).
+router.get("/:id/summary", authorize("company"), getCandidateSummary);
+router.post("/:id/summary", authorize("company"), generateCandidateSummary);
 
 module.exports = router;

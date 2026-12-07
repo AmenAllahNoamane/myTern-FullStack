@@ -116,3 +116,11 @@ test("mot de passe oublié : réponse générique", async () => {
   assert.equal(status, 200);
   assert.match(body.message, /Si un compte/);
 });
+
+test("le résumé IA d'un candidat est réservé aux entreprises", async () => {
+  const id = objectId();
+  assert.equal((await call(`/applications/${id}/summary`, { method: "POST" })).status, 401);
+
+  const token = tokenFor("student");
+  assert.equal((await call(`/applications/${id}/summary`, { method: "POST", token })).status, 403);
+});
