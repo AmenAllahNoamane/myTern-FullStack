@@ -9,7 +9,10 @@ const fileFilter = (req, file, callback) => {
     file.mimetype !== "application/pdf" ||
     !file.originalname.toLowerCase().endsWith(".pdf")
   ) {
-    return callback(new Error("Seuls les fichiers PDF sont autorisés."));
+    // US05 : erreur 400 avec un message clair (et non une erreur 500).
+    const error = new Error("Seuls les fichiers PDF sont autorisés.");
+    error.statusCode = 400;
+    return callback(error);
   }
 
   callback(null, true);
