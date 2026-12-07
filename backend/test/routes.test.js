@@ -130,3 +130,9 @@ test("les statistiques de compétences sont réservées aux étudiants", async (
   const token = tokenFor("company");
   assert.equal((await call("/insights/skills", { token })).status, 403);
 });
+
+test("les ressources de formation sont réservées aux étudiants", async () => {
+  assert.equal((await call("/resources?skills=React")).status, 401);
+  const token = tokenFor("company");
+  assert.equal((await call("/resources?skills=React", { token })).status, 403);
+});

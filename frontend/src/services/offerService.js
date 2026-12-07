@@ -37,3 +37,10 @@ export async function generateOfferDescription(fields) {
 export async function getSkillInsights(filters = {}) {
   return api.get("/insights/skills", filters)
 }
+
+// US35 : ressources de formation pour une liste de compétences.
+export async function getResources(skills = []) {
+  if (!skills.length) return []
+  const response = await api.get("/resources", { skills: skills.join(",") })
+  return response.items
+}

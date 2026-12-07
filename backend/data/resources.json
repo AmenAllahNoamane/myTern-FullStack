@@ -1,0 +1,1085 @@
+{
+  "_note": "Ressources gratuites par compétence (clé = nom canonique de shared/skills.json). Chargées en base par scripts/seedResources.js.",
+  "resources": [
+    {
+      "skill": "html",
+      "title": "Apprendre HTML",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Learn_web_development/Core/Structuring_content",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "html",
+      "title": "Responsive Web Design",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "css",
+      "title": "Apprendre CSS",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Learn_web_development/Core/Styling_basics",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "css",
+      "title": "Learn CSS",
+      "source": "web.dev (Google)",
+      "url": "https://web.dev/learn/css",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "javascript",
+      "title": "Guide JavaScript",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Web/JavaScript/Guide",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "javascript",
+      "title": "The Modern JavaScript Tutorial",
+      "source": "javascript.info",
+      "url": "https://javascript.info/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "typescript",
+      "title": "TypeScript Handbook",
+      "source": "TypeScript (documentation officielle)",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "react",
+      "title": "Apprendre React",
+      "source": "React (documentation officielle)",
+      "url": "https://fr.react.dev/learn",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "react",
+      "title": "Tutoriel : Tic-Tac-Toe",
+      "source": "React (documentation officielle)",
+      "url": "https://fr.react.dev/learn/tutorial-tic-tac-toe",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "angular",
+      "title": "Tutoriels Angular",
+      "source": "Angular (documentation officielle)",
+      "url": "https://angular.dev/tutorials",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "vue.js",
+      "title": "Guide de Vue.js",
+      "source": "Vue.js (documentation officielle)",
+      "url": "https://fr.vuejs.org/guide/introduction.html",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "next.js",
+      "title": "Learn Next.js",
+      "source": "Vercel",
+      "url": "https://nextjs.org/learn",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "node.js",
+      "title": "Introduction à Node.js",
+      "source": "Node.js (documentation officielle)",
+      "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "express",
+      "title": "Démarrage avec Express",
+      "source": "Express (documentation officielle)",
+      "url": "https://expressjs.com/fr/starter/installing.html",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "express",
+      "title": "Express / Node introduction",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/Express_Nodejs",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "php",
+      "title": "Manuel PHP",
+      "source": "php.net",
+      "url": "https://www.php.net/manual/fr/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "laravel",
+      "title": "Documentation Laravel",
+      "source": "Laravel",
+      "url": "https://laravel.com/docs",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "symfony",
+      "title": "Documentation Symfony",
+      "source": "Symfony",
+      "url": "https://symfony.com/doc/current/index.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "django",
+      "title": "Écrire votre première application Django",
+      "source": "Django (documentation officielle)",
+      "url": "https://docs.djangoproject.com/fr/stable/intro/tutorial01/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "flask",
+      "title": "Flask Tutorial",
+      "source": "Flask (documentation officielle)",
+      "url": "https://flask.palletsprojects.com/en/stable/tutorial/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "fastapi",
+      "title": "Tutoriel FastAPI",
+      "source": "FastAPI (documentation officielle)",
+      "url": "https://fastapi.tiangolo.com/fr/tutorial/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "spring boot",
+      "title": "Spring Guides",
+      "source": "Spring",
+      "url": "https://spring.io/guides",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "asp.net",
+      "title": "Tutoriels ASP.NET Core",
+      "source": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/fr-fr/aspnet/core/",
+      "level": "intermédiaire",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "tailwind css",
+      "title": "Documentation Tailwind CSS",
+      "source": "Tailwind CSS",
+      "url": "https://tailwindcss.com/docs",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "bootstrap",
+      "title": "Bootstrap : bien démarrer",
+      "source": "Bootstrap",
+      "url": "https://getbootstrap.com/docs/5.3/getting-started/introduction/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "rest api",
+      "title": "Back End Development and APIs",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/back-end-development-and-apis/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "rest api",
+      "title": "HTTP : vue d'ensemble",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Web/HTTP/Guides/Overview",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "graphql",
+      "title": "Learn GraphQL",
+      "source": "GraphQL Foundation",
+      "url": "https://graphql.org/learn/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "prisma",
+      "title": "Prisma Docs : Getting Started",
+      "source": "Prisma",
+      "url": "https://www.prisma.io/docs/getting-started",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "thymeleaf",
+      "title": "Tutorial: Using Thymeleaf",
+      "source": "Thymeleaf",
+      "url": "https://www.thymeleaf.org/doc/tutorials/3.1/usingthymeleaf.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "jwt",
+      "title": "Introduction to JSON Web Tokens",
+      "source": "jwt.io",
+      "url": "https://jwt.io/introduction",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "wordpress",
+      "title": "Learn WordPress",
+      "source": "WordPress.org",
+      "url": "https://learn.wordpress.org/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "python",
+      "title": "Le tutoriel Python",
+      "source": "Python (documentation officielle)",
+      "url": "https://docs.python.org/fr/3/tutorial/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "python",
+      "title": "Scientific Computing with Python",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/scientific-computing-with-python/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "java",
+      "title": "Dev.java : Learn Java",
+      "source": "Oracle",
+      "url": "https://dev.java/learn/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "c",
+      "title": "C Programming (CS50)",
+      "source": "Harvard CS50",
+      "url": "https://cs50.harvard.edu/x/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "c++",
+      "title": "LearnCpp.com",
+      "source": "LearnCpp",
+      "url": "https://www.learncpp.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "c#",
+      "title": "Tutoriels C#",
+      "source": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/fr-fr/dotnet/csharp/tour-of-csharp/tutorials/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "go",
+      "title": "A Tour of Go",
+      "source": "Go (documentation officielle)",
+      "url": "https://go.dev/tour/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "sql",
+      "title": "SQLBolt : leçons interactives",
+      "source": "SQLBolt",
+      "url": "https://sqlbolt.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "sql",
+      "title": "Relational Database",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/relational-database/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "mysql",
+      "title": "MySQL Tutorial",
+      "source": "MySQL (documentation officielle)",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/tutorial.html",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "postgresql",
+      "title": "PostgreSQL Tutorial",
+      "source": "PostgreSQL (documentation officielle)",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "mongodb",
+      "title": "MongoDB University",
+      "source": "MongoDB",
+      "url": "https://learn.mongodb.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "oracle",
+      "title": "Oracle Live SQL",
+      "source": "Oracle",
+      "url": "https://livesql.oracle.com/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "redis",
+      "title": "Redis University",
+      "source": "Redis",
+      "url": "https://university.redis.io/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "power bi",
+      "title": "Parcours Power BI",
+      "source": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/fr-fr/training/powerplatform/power-bi",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "tableau",
+      "title": "Tableau Free Training Videos",
+      "source": "Tableau",
+      "url": "https://www.tableau.com/learn/training",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "excel",
+      "title": "Formation Excel",
+      "source": "Microsoft Support",
+      "url": "https://support.microsoft.com/fr-fr/excel",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "pandas",
+      "title": "Getting started with pandas",
+      "source": "pandas (documentation officielle)",
+      "url": "https://pandas.pydata.org/docs/getting_started/index.html",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "pandas",
+      "title": "Pandas (micro-cours)",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/pandas",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "numpy",
+      "title": "NumPy: the absolute basics for beginners",
+      "source": "NumPy (documentation officielle)",
+      "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "data analysis",
+      "title": "Data Analysis with Python",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "data analysis",
+      "title": "Data Visualization (micro-cours)",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/data-visualization",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "etl",
+      "title": "Data Cleaning (micro-cours)",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/data-cleaning",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "spark",
+      "title": "Spark Quick Start",
+      "source": "Apache Spark",
+      "url": "https://spark.apache.org/docs/latest/quick-start.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "statistics",
+      "title": "Statistiques et probabilités",
+      "source": "Khan Academy",
+      "url": "https://fr.khanacademy.org/math/statistics-probability",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "machine learning",
+      "title": "Intro to Machine Learning",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/intro-to-machine-learning",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "machine learning",
+      "title": "Machine Learning Crash Course",
+      "source": "Google for Developers",
+      "url": "https://developers.google.com/machine-learning/crash-course",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "deep learning",
+      "title": "Practical Deep Learning for Coders",
+      "source": "fast.ai",
+      "url": "https://course.fast.ai/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "deep learning",
+      "title": "Intro to Deep Learning",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/intro-to-deep-learning",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "scikit-learn",
+      "title": "Getting Started with scikit-learn",
+      "source": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/getting_started.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "tensorflow",
+      "title": "Tutoriels TensorFlow",
+      "source": "TensorFlow",
+      "url": "https://www.tensorflow.org/tutorials",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "pytorch",
+      "title": "Learn the Basics",
+      "source": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "nlp",
+      "title": "Hugging Face LLM Course",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/learn/llm-course",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "computer vision",
+      "title": "Computer Vision (micro-cours)",
+      "source": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/computer-vision",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ocr",
+      "title": "Tesseract User Manual",
+      "source": "Tesseract OCR",
+      "url": "https://tesseract-ocr.github.io/tessdoc/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "llm",
+      "title": "Hugging Face LLM Course",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/learn/llm-course",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "llm",
+      "title": "Prompt Engineering Guide",
+      "source": "DAIR.AI",
+      "url": "https://www.promptingguide.ai/fr",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "flutter",
+      "title": "Get started with Flutter",
+      "source": "Flutter (documentation officielle)",
+      "url": "https://docs.flutter.dev/get-started",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "dart",
+      "title": "Dart Language Tour",
+      "source": "Dart (documentation officielle)",
+      "url": "https://dart.dev/language",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "react native",
+      "title": "React Native : Getting Started",
+      "source": "React Native",
+      "url": "https://reactnative.dev/docs/getting-started",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "android",
+      "title": "Android Basics with Compose",
+      "source": "Android Developers",
+      "url": "https://developer.android.com/courses/android-basics-compose/course",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ios",
+      "title": "Develop in Swift Tutorials",
+      "source": "Apple Developer",
+      "url": "https://developer.apple.com/tutorials/develop-in-swift",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "kotlin",
+      "title": "Kotlin Tour",
+      "source": "Kotlin (documentation officielle)",
+      "url": "https://kotlinlang.org/docs/kotlin-tour-welcome.html",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "swift",
+      "title": "The Swift Programming Language",
+      "source": "Swift.org",
+      "url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "firebase",
+      "title": "Firebase Documentation",
+      "source": "Google Firebase",
+      "url": "https://firebase.google.com/docs",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "docker",
+      "title": "Docker : Get started",
+      "source": "Docker (documentation officielle)",
+      "url": "https://docs.docker.com/get-started/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "kubernetes",
+      "title": "Kubernetes Basics",
+      "source": "Kubernetes (documentation officielle)",
+      "url": "https://kubernetes.io/fr/docs/tutorials/kubernetes-basics/",
+      "level": "intermédiaire",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "git",
+      "title": "Pro Git (livre en français)",
+      "source": "git-scm.com",
+      "url": "https://git-scm.com/book/fr/v2",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "git",
+      "title": "Learn Git Branching",
+      "source": "learngitbranching.js.org",
+      "url": "https://learngitbranching.js.org/?locale=fr_FR",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "github",
+      "title": "GitHub Skills",
+      "source": "GitHub",
+      "url": "https://skills.github.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ci/cd",
+      "title": "Comprendre GitHub Actions",
+      "source": "GitHub Docs",
+      "url": "https://docs.github.com/fr/actions/get-started/understand-github-actions",
+      "level": "intermédiaire",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "jenkins",
+      "title": "Jenkins : Guided Tour",
+      "source": "Jenkins",
+      "url": "https://www.jenkins.io/doc/pipeline/tour/getting-started/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "aws",
+      "title": "AWS Skill Builder",
+      "source": "Amazon Web Services",
+      "url": "https://skillbuilder.aws/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "azure",
+      "title": "Azure Fundamentals (AZ-900)",
+      "source": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/fr-fr/training/courses/az-900t00",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "google cloud",
+      "title": "Google Cloud Skills Boost",
+      "source": "Google Cloud",
+      "url": "https://www.cloudskillsboost.google/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "linux",
+      "title": "Linux Journey",
+      "source": "linuxjourney.com",
+      "url": "https://linuxjourney.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "linux",
+      "title": "OverTheWire : Bandit",
+      "source": "OverTheWire",
+      "url": "https://overthewire.org/wargames/bandit/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "bash",
+      "title": "GNU Bash Manual",
+      "source": "GNU",
+      "url": "https://www.gnu.org/software/bash/manual/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "terraform",
+      "title": "Get Started with Terraform",
+      "source": "HashiCorp",
+      "url": "https://developer.hashicorp.com/terraform/tutorials",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ansible",
+      "title": "Getting started with Ansible",
+      "source": "Ansible (documentation officielle)",
+      "url": "https://docs.ansible.com/ansible/latest/getting_started/index.html",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "reseaux",
+      "title": "Networking Basics",
+      "source": "Cisco Networking Academy",
+      "url": "https://www.netacad.com/courses/networking-basics",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "reseaux",
+      "title": "Computer Networking",
+      "source": "Khan Academy",
+      "url": "https://www.khanacademy.org/computing/computers-and-internet/xcae6f4a7ff015e7d:the-internet",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "cisco",
+      "title": "Cisco Networking Academy",
+      "source": "Cisco",
+      "url": "https://www.netacad.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "tcp/ip",
+      "title": "Comment fonctionne le Web",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "windows server",
+      "title": "Documentation Windows Server",
+      "source": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/fr-fr/windows-server/",
+      "level": "intermédiaire",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "cybersecurite",
+      "title": "MOOC SecNumacadémie",
+      "source": "ANSSI",
+      "url": "https://secnumacademie.gouv.fr/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "cybersecurite",
+      "title": "Introduction to Cybersecurity",
+      "source": "Cisco Networking Academy",
+      "url": "https://www.netacad.com/courses/introduction-to-cybersecurity",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "pentest",
+      "title": "Root Me : challenges",
+      "source": "Root Me",
+      "url": "https://www.root-me.org/",
+      "level": "intermédiaire",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "pentest",
+      "title": "PortSwigger Web Security Academy",
+      "source": "PortSwigger",
+      "url": "https://portswigger.net/web-security",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "firewall",
+      "title": "Network Security",
+      "source": "Cisco Networking Academy",
+      "url": "https://www.netacad.com/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "wireshark",
+      "title": "Wireshark User's Guide",
+      "source": "Wireshark",
+      "url": "https://www.wireshark.org/docs/wsug_html_chunked/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "figma",
+      "title": "Figma Learn",
+      "source": "Figma",
+      "url": "https://help.figma.com/hc/en-us/categories/360002051613",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ui design",
+      "title": "Material Design 3",
+      "source": "Google",
+      "url": "https://m3.material.io/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "ui design",
+      "title": "Laws of UX",
+      "source": "lawsofux.com",
+      "url": "https://lawsofux.com/fr/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "ux design",
+      "title": "Articles UX",
+      "source": "Nielsen Norman Group",
+      "url": "https://www.nngroup.com/articles/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "adobe xd",
+      "title": "Adobe XD : tutoriels",
+      "source": "Adobe",
+      "url": "https://helpx.adobe.com/fr/xd/tutorials.html",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "photoshop",
+      "title": "Tutoriels Photoshop",
+      "source": "Adobe",
+      "url": "https://helpx.adobe.com/fr/photoshop/tutorials.html",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "illustrator",
+      "title": "Tutoriels Illustrator",
+      "source": "Adobe",
+      "url": "https://helpx.adobe.com/fr/illustrator/tutorials.html",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "tests",
+      "title": "Quality Assurance",
+      "source": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn/quality-assurance/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "selenium",
+      "title": "Selenium : Getting started",
+      "source": "Selenium",
+      "url": "https://www.selenium.dev/documentation/webdriver/getting_started/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "jest",
+      "title": "Jest : Getting Started",
+      "source": "Jest",
+      "url": "https://jestjs.io/fr/docs/getting-started",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "junit",
+      "title": "JUnit 5 User Guide",
+      "source": "JUnit",
+      "url": "https://junit.org/junit5/docs/current/user-guide/",
+      "level": "intermédiaire",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "cypress",
+      "title": "Cypress : Get Started",
+      "source": "Cypress",
+      "url": "https://docs.cypress.io/app/get-started/why-cypress",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "postman",
+      "title": "Postman Academy",
+      "source": "Postman",
+      "url": "https://academy.postman.com/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "scrum",
+      "title": "Le Guide Scrum",
+      "source": "Scrum.org",
+      "url": "https://scrumguides.org/",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    },
+    {
+      "skill": "jira",
+      "title": "Jira tutorials",
+      "source": "Atlassian",
+      "url": "https://www.atlassian.com/software/jira/guides",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "uml",
+      "title": "UML Diagrams : guide et exemples",
+      "source": "uml-diagrams.org",
+      "url": "https://www.uml-diagrams.org/",
+      "level": "débutant",
+      "language": "en",
+      "free": true
+    },
+    {
+      "skill": "mvc",
+      "title": "MVC",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/fr/docs/Glossary/MVC",
+      "level": "débutant",
+      "language": "fr",
+      "free": true
+    }
+  ]
+}

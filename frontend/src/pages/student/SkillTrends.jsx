@@ -20,6 +20,7 @@ import Card from "../../components/common/Card"
 import Select from "../../components/common/Select"
 import Skeleton from "../../components/common/Skeleton"
 import EmptyState from "../../components/common/EmptyState"
+import ResourceList from "../../components/resources/ResourceList"
 import { CHART_SERIES, formatMonth } from "../../utils/insights"
 
 // US34 : compétences les plus demandées dans les offres actives.
@@ -295,6 +296,24 @@ export default function SkillTrends() {
               </div>
             </Card>
           </div>
+
+          {/* US35 : ressources pour les compétences du top absentes du profil */}
+          <Card>
+            <h2 className="font-title text-xl font-extrabold">
+              Se former aux compétences qui vous manquent
+            </h2>
+            <p className="text-sm text-[var(--olive-muted)]">
+              Ressources gratuites pour les compétences du top qui ne sont pas encore dans
+              votre profil.
+            </p>
+            {data.missingTop?.length ? (
+              <ResourceList skills={data.missingTop} />
+            ) : (
+              <p className="mb-0 text-sm text-[var(--success)]">
+                Bravo : toutes les compétences du top sont déjà dans votre profil.
+              </p>
+            )}
+          </Card>
         </div>
       )}
     </div>

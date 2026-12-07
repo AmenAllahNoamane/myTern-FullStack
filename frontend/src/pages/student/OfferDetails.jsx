@@ -34,6 +34,8 @@ import MatchBadge from "../../components/matching/MatchBadge"
 
 import MatchPanel from "../../components/matching/MatchPanel"
 
+import ResourceList from "../../components/resources/ResourceList"
+
 export default function OfferDetails() {
   const { id } = useParams()
 
@@ -152,7 +154,16 @@ export default function OfferDetails() {
               </Button>
             </Card>
           )}
-          <MatchPanel match={offer.match} />
+          <MatchPanel match={offer.match}>
+            {offer.match?.missing?.length > 0 && (
+              <div className="mt-2">
+                <h3 className="mb-2 text-sm font-extrabold">
+                  Pour progresser
+                </h3>
+                <ResourceList skills={offer.match.missing} compact />
+              </div>
+            )}
+          </MatchPanel>
           <CompanyAboutCard company={offer.company} />
         </aside>
       </div>

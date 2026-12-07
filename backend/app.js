@@ -11,6 +11,7 @@ const favoriteRoutes = require("./routes/favoriteRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const recommendationRoutes = require("./routes/recommendationRoutes");
 const insightRoutes = require("./routes/insightRoutes");
+const resourceRoutes = require("./routes/resourceRoutes");
 
 const errorHandler = require("./middleware/errorMiddleware");
 
@@ -44,6 +45,7 @@ app.use("/api/favorites", favoriteRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/recommendations", recommendationRoutes);
 app.use("/api/insights", insightRoutes);
+app.use("/api/resources", resourceRoutes);
 
 // Route inconnue.
 app.use((req, res) => {
