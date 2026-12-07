@@ -199,6 +199,11 @@ const userSchema = new mongoose.Schema(
     passwordChangedAt: {
       type: Date,
     },
+
+    // Déconnexion (US02) : les jetons émis avant cette date sont refusés.
+    sessionsRevokedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

@@ -16,7 +16,7 @@ const protect = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await User.findById(decoded.id).select(
-      "_id role isActive passwordChangedAt"
+      "_id role isActive passwordChangedAt sessionsRevokedAt"
     );
 
     if (!user || !user.isActive) {
@@ -32,6 +32,16 @@ const protect = async (req, res, next) => {
     ) {
       return res.status(401).json({
         message: "Session expirée : veuillez vous reconnecter.",
+      });
+    }
+
+    // Jeton émis avant une déconnexion : session terminée.
+    if (
+      user.sessionsRevokedAt &&
+      decoded.iat * 1000 < user.sessionsRevokedAt.getTime() - 1000
+    ) {
+      return res.status(401).json({
+        message: "Session terminée : veuillez vous reconnecter.",
       });
     }
 
