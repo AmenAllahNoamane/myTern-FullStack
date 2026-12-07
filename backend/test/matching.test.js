@@ -38,9 +38,13 @@ test("score : 65 % compétences + 20 % domaine + 15 % ville", () => {
   assert.deepEqual(half.details, { skills: 33, domain: 20, city: 0, requiredCount: 4 });
 });
 
-test("score : profil vide → 0, offre sans compétence requise → part compétences pleine", () => {
+test("US29 : profil vide → 0, offre sans compétence requise → part compétences à 50 %", () => {
   assert.equal(computeMatch({}, offer).score, 0);
-  assert.equal(computeMatch({}, { ...offer, requiredSkills: [] }).score, 65);
+  const noSkills = computeMatch({}, { ...offer, requiredSkills: [] });
+  assert.equal(noSkills.details.skills, 33); // 65 × 0,5 arrondi
+  assert.equal(noSkills.score, 33);
+  const full = computeMatch({ city: "Tunis", cvDomain: "Web" }, { ...offer, requiredSkills: [] });
+  assert.equal(full.score, 68); // 32,5 + 20 + 15
 });
 
 test("score : ville et domaine insensibles aux accents, CV et filière pris en compte", () => {

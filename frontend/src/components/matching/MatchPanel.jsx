@@ -94,6 +94,13 @@ export default function MatchPanel({ match, children }) {
         )
       )}
 
+      {details.requiredCount === 0 && (
+        <p className="text-xs text-[var(--olive-muted)]">
+          L'offre ne précise pas de compétences : la part compétences est fixée à
+          50 %.
+        </p>
+      )}
+
       {children}
 
       <p className="mb-0 mt-3 text-xs text-[var(--olive-muted)]">

@@ -12,6 +12,7 @@ const {
 } = require("../utils/skills");
 
 const WEIGHTS = { skills: 65, domain: 20, city: 15 };
+const NO_SKILLS_RATIO = 0.5;
 
 // Champs du profil étudiant utiles au calcul.
 const MATCH_PROFILE_FIELDS = [
@@ -61,8 +62,9 @@ const computeMatch = (profile = {}, internship = {}) => {
   }
 
   const required = acquired.length + missing.length;
-  // Offre sans compétence requise : rien ne manque, la part est pleine.
-  const skillsRatio = required === 0 ? 1 : acquired.length / required;
+  // Offre sans compétence requise : on ne peut rien comparer, la part
+  // compétences est neutre (50 %) plutôt que pleine.
+  const skillsRatio = required === 0 ? NO_SKILLS_RATIO : acquired.length / required;
 
   const offerDomain = internship.domain ? domainOf(internship.domain) : null;
   const domainMatch = Boolean(offerDomain && studentDomains(profile).has(offerDomain));
@@ -125,6 +127,7 @@ const compareByScore = (a, b) =>
 
 module.exports = {
   WEIGHTS,
+  NO_SKILLS_RATIO,
   MATCH_PROFILE_FIELDS,
   computeMatch,
   matchLevel,
