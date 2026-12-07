@@ -30,6 +30,10 @@ import ApplyModal from "../../components/applications/ApplyModal"
 
 import FavoriteButton from "../../components/favorites/FavoriteButton"
 
+import MatchBadge from "../../components/matching/MatchBadge"
+
+import MatchPanel from "../../components/matching/MatchPanel"
+
 export default function OfferDetails() {
   const { id } = useParams()
 
@@ -82,6 +86,7 @@ export default function OfferDetails() {
                 <div className="mb-3 flex flex-wrap gap-2">
                   <Badge variant="secondary">{offer.type}</Badge>
                   <Badge variant="neutral">{offer.domain}</Badge>
+                  <MatchBadge match={offer.match} />
                   <Badge
                     variant={offer.status === "active" ? "primary" : "neutral"}
                   >
@@ -147,6 +152,7 @@ export default function OfferDetails() {
               </Button>
             </Card>
           )}
+          <MatchPanel match={offer.match} />
           <CompanyAboutCard company={offer.company} />
         </aside>
       </div>

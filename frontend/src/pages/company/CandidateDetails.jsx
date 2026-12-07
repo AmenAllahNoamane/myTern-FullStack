@@ -48,6 +48,8 @@ import SkillsList from "../../components/ai/SkillsList"
 
 import StatusBadge from "../../components/applications/StatusBadge"
 
+import MatchBadge from "../../components/matching/MatchBadge"
+
 import CVSpotlight from "../../components/applications/CVSpotlight"
 
 import CandidateRecommendations from "../../components/recommendations/CandidateRecommendations"
@@ -625,6 +627,20 @@ export default function CandidateDetails() {
 
               <StatusBadge status={application.status} />
             </div>
+
+            {application.match && (
+              <div className="mt-5 border-t border-[#E5E7EB] pt-5">
+                <p className="mb-2 text-xs font-bold text-[var(--olive-muted)]">
+                  Compatibilité avec l'offre
+                </p>
+                <MatchBadge match={application.match} showLabel />
+                {application.match.missing?.length > 0 && (
+                  <p className="mb-0 mt-3 text-xs text-[var(--olive-muted)]">
+                    Manque : {application.match.missing.join(", ")}
+                  </p>
+                )}
+              </div>
+            )}
           </Card>
 
           {/* Décision de recrutement */}

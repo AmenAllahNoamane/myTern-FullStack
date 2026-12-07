@@ -16,6 +16,11 @@ const {
   notifyNewApplication,
   notifyStatusChange,
 } = require("../services/notificationService");
+const {
+  computeMatch,
+  matchLevel,
+  compareByScore,
+} = require("../services/matching");
 
 // Informations du profil étudiant visibles par l'entreprise.
 // Le CV de profil et la date de naissance restent privés.
@@ -230,11 +235,12 @@ const getCompanyApplications = async (req, res, next) => {
     const applications = await Application.find(filter)
       .populate({
         path: "student",
-        select: STUDENT_PUBLIC_FIELDS,
+        // cvDomain / cvCity servent seulement au calcul du score (US30).
+        select: `${STUDENT_PUBLIC_FIELDS} studentProfile.cvDomain studentProfile.cvCity`,
       })
       .populate({
         path: "internship",
-        select: "title city type durationValue durationUnit",
+        select: "title city type durationValue durationUnit domain requiredSkills",
       })
       .sort({ appliedAt: -1 })
       .lean();
@@ -246,8 +252,17 @@ const getCompanyApplications = async (req, res, next) => {
 
       // Avec lean(), le même objet étudiant est partagé entre ses
       // candidatures : on travaille sur une copie pour ne pas l'altérer.
-      const { avatarPath, ...publicProfile } =
+      const { avatarPath, cvDomain, cvCity, ...publicProfile } =
         application.student.studentProfile || {};
+
+      // US30 : score de compatibilité calculé à la volée.
+      if (application.internship) {
+        const match = computeMatch(
+          { ...publicProfile, cvDomain, cvCity },
+          application.internship
+        );
+        application.match = { ...match, level: matchLevel(match.score) };
+      }
 
       if (avatarPath && !avatarUrls.has(avatarPath)) {
         try {
@@ -264,6 +279,9 @@ const getCompanyApplications = async (req, res, next) => {
         avatarUrl: avatarPath ? avatarUrls.get(avatarPath) : "",
       };
     }
+
+    // Tri par score décroissant par défaut ; ?sort=date garde l'ordre chronologique.
+    if (req.query.sort !== "date") applications.sort(compareByScore);
 
     return res.status(200).json({ applications });
   } catch (error) {

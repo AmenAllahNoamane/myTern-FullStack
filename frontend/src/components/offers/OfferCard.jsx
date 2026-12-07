@@ -12,6 +12,8 @@ import Button from "../common/Button"
 
 import FavoriteButton from "../favorites/FavoriteButton"
 
+import MatchBadge from "../matching/MatchBadge"
+
 const durationLabels = { week: "semaine", month: "mois" }
 
 export default function OfferCard({
@@ -77,6 +79,11 @@ export default function OfferCard({
           Jusqu'au {new Date(offer.deadline).toLocaleDateString("fr-TN")}
         </span>
       </div>
+      {offer.match && (
+        <div className="mb-4">
+          <MatchBadge match={offer.match} showLabel />
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap gap-2">
         {offer.requiredSkills?.slice(0, 3).map((skill) => (
           <Badge key={skill} variant="neutral">

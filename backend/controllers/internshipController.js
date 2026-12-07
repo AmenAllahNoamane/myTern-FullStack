@@ -7,6 +7,7 @@ const {
   attachCompanyLogos,
 } = require("../utils/companyPublic");
 const { notifyNewOffer } = require("../services/notificationService");
+const { loadMatchProfile, attachMatches } = require("../services/matching");
 const {
   generateOfferDescription,
   normalizeOfferFields,
@@ -292,8 +293,14 @@ const getInternships = async (req, res, next) => {
       Internship.countDocuments(filter),
     ]);
 
+    // US29 : score de compatibilité de l'étudiant connecté pour chaque offre.
+    let results = await attachCompanyLogos(internships);
+    if (req.user?.role === "student") {
+      results = attachMatches(results, await loadMatchProfile(req.user.id));
+    }
+
     return res.status(200).json({
-      internships: await attachCompanyLogos(internships),
+      internships: results,
       pagination: {
         currentPage,
         pageSize,
@@ -382,7 +389,11 @@ const getInternshipById = async (req, res, next) => {
       });
     }
 
-    const [withLogo] = await attachCompanyLogos([internship]);
+    let [withLogo] = await attachCompanyLogos([internship]);
+    // US29 / US31 : score, compétences acquises et manquantes.
+    if (req.user.role === "student") {
+      [withLogo] = attachMatches([withLogo], await loadMatchProfile(req.user.id));
+    }
     return res.status(200).json({ internship: withLogo });
   } catch (error) {
     next(error);

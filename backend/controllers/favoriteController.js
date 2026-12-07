@@ -5,6 +5,7 @@ const {
   COMPANY_PUBLIC_FIELDS,
   attachCompanyLogos,
 } = require("../utils/companyPublic");
+const { loadMatchProfile, attachMatches } = require("../services/matching");
 
 const MAX_FAVORITES = 200;
 
@@ -51,10 +52,11 @@ const getFavorites = async (req, res, next) => {
       .filter(Boolean);
 
     const withLogos = await attachCompanyLogos(ordered);
+    const profile = await loadMatchProfile(req.user.id);
 
     const favorites = withLogos.map((internship) =>
       isAvailable(internship)
-        ? { ...internship, available: true }
+        ? { ...attachMatches([internship], profile)[0], available: true }
         : {
             _id: internship._id,
             title: internship.title,

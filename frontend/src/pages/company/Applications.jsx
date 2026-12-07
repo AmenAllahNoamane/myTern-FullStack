@@ -14,7 +14,12 @@ import Skeleton from "../../components/common/Skeleton"
 import EmptyState from "../../components/common/EmptyState"
 import StatusBadge from "../../components/applications/StatusBadge"
 import Toast from "../../components/common/Toast"
+import MatchBadge from "../../components/matching/MatchBadge"
 import { formatDate } from "../../utils/helpers"
+import { compareApplications } from "../../utils/matching"
+
+const selectClass =
+  "h-12 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--papier)] px-4"
 
 export default function Applications() {
   const [searchParams] = useSearchParams()
@@ -22,6 +27,8 @@ export default function Applications() {
   const [internshipId, setInternshipId] = useState(
     searchParams.get("offre") || "",
   )
+  // US30 : tri par score de compatibilité par défaut.
+  const [sortMode, setSortMode] = useState("score")
   const [toast, setToast] = useState("")
   const [toastVariant, setToastVariant] = useState("success")
   const { data, loading, error, retry } = useFetch(
@@ -29,6 +36,7 @@ export default function Applications() {
     [internshipId],
   )
   const { data: offers } = useFetch(getCompanyOffers, [])
+  const applications = data ? [...data].sort(compareApplications(sortMode)) : []
 
   const shortlist = async (id) => {
     try {
@@ -51,10 +59,22 @@ export default function Applications() {
         title="Candidatures"
         description="Filtrez par offre, consultez le CV et présélectionnez les candidatures en attente."
         action={
+          <div className="flex flex-wrap gap-3">
+          <label className="grid gap-2 text-sm font-semibold">
+            Trier par
+            <select
+              className={selectClass}
+              value={sortMode}
+              onChange={(event) => setSortMode(event.target.value)}
+            >
+              <option value="score">Compatibilité</option>
+              <option value="date">Date (plus récentes)</option>
+            </select>
+          </label>
           <label className="grid gap-2 text-sm font-semibold">
             Offre
             <select
-              className="h-12 min-w-56 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--papier)] px-4"
+              className={`${selectClass} min-w-56`}
               value={internshipId}
               onChange={(event) => setInternshipId(event.target.value)}
             >
@@ -66,6 +86,7 @@ export default function Applications() {
               ))}
             </select>
           </label>
+          </div>
         }
       />
       {error && (
@@ -75,12 +96,12 @@ export default function Applications() {
       )}
       {loading ? (
         <Skeleton className="h-96" />
-      ) : data?.length ? (
+      ) : applications.length ? (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--olive-muted)]">
-                {["Candidat", "Offre", "Date", "Statut", "Action"].map(
+                {["Candidat", "Offre", "Compatibilité", "Date", "Statut", "Action"].map(
                   (label) => (
                     <th key={label} className="p-4">
                       {label}
@@ -90,7 +111,7 @@ export default function Applications() {
               </tr>
             </thead>
             <tbody>
-              {data.map((application) => (
+              {applications.map((application) => (
                 <tr
                   key={application._id}
                   className="border-b border-[var(--border)] transition hover:bg-[var(--creme)] last:border-0"
@@ -113,6 +134,13 @@ export default function Applications() {
                   </td>
                   <td className="p-4 text-sm">
                     {application.internship.title}
+                  </td>
+                  <td className="p-4">
+                    {application.match ? (
+                      <MatchBadge match={application.match} />
+                    ) : (
+                      <span className="text-xs text-[var(--olive-muted)]">—</span>
+                    )}
                   </td>
                   <td className="p-4 text-sm text-[var(--olive-muted)]">
                     {formatDate(application.appliedAt)}
