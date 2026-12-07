@@ -3,7 +3,7 @@
 Branche `Amen`. Rien n'est poussé, aucune écriture dans MongoDB Atlas, aucun script de seed exécuté.
 Ce fichier est mis à jour après chaque étape.
 
-**État : étape 1 (audit) terminée — corrections en cours.**
+**État : étape 2 (corrections) en cours.**
 
 ## Étape 1 : audit initial (avant corrections)
 
@@ -53,3 +53,17 @@ Légende : ✅ complète · 🟡 partielle · ❌ absente.
 Bilan avant corrections : **31 complètes, 7 partielles, 0 absente.**
 
 Tests au départ : backend 128, cv-service 113, frontend 14, pas de tests de bout en bout.
+
+## Étape 2 : corrections (journal)
+
+| Commit | US | Correction |
+|--------|----|------------|
+| `0c5214b` | US17 | Nouvelle offre notifiée seulement aux étudiants dont une compétence, le domaine ou la ville correspond (via `computeMatch`). Message avec la raison et le score. |
+| `b234a3a` | US29 | Offre sans compétence requise : part compétences à 50 % (33/65) au lieu de 100 %, expliqué dans le panneau. |
+| `193277a` | US32 | Le résumé IA ne prête aucune action ni expérience absente du CV : consigne dans le prompt + filtre déterministe des phrases, résumé factuel de secours. Groq 400 (clé `resume` oubliée) : un second essai avec rappel. |
+| `7f4cab3` | US01 | Validation côté API de l'email, du nom (2 à 100) et du mot de passe (8 à 128) à l'inscription. |
+| `05ba66e` | US02 | La déconnexion termine la session côté serveur (`sessionsRevokedAt`, jeton refusé ensuite). |
+| `09b1a69` | US26 | Confirmation avant la présélection (fiche candidat et liste). |
+| `1b01154` | US13 | Double candidature refusée avant l'envoi des fichiers (index unique conservé en secours). |
+| `3f42a6d` | US33 | Champ « Mots-clés pour l'IA » transmis au prompt de génération. |
+| `344a860` | US05 | Fichier non PDF : 400 « Seuls les fichiers PDF sont autorisés » au lieu d'une erreur 500. |
