@@ -14,6 +14,7 @@ import Skeleton from "../../components/common/Skeleton"
 import EmptyState from "../../components/common/EmptyState"
 import StatusBadge from "../../components/applications/StatusBadge"
 import Toast from "../../components/common/Toast"
+import Modal from "../../components/common/Modal"
 import MatchBadge from "../../components/matching/MatchBadge"
 import { formatDate } from "../../utils/helpers"
 import { compareApplications } from "../../utils/matching"
@@ -29,6 +30,9 @@ export default function Applications() {
   )
   // US30 : tri par score de compatibilité par défaut.
   const [sortMode, setSortMode] = useState("score")
+  // US26 : candidature en attente de confirmation de présélection.
+  const [pendingShortlist, setPendingShortlist] = useState(null)
+  const [shortlisting, setShortlisting] = useState(false)
   const [toast, setToast] = useState("")
   const [toastVariant, setToastVariant] = useState("success")
   const { data, loading, error, retry } = useFetch(
@@ -39,6 +43,7 @@ export default function Applications() {
   const applications = data ? [...data].sort(compareApplications(sortMode)) : []
 
   const shortlist = async (id) => {
+    setShortlisting(true)
     try {
       const response = await preselectApplication(id)
       setToastVariant("success")
@@ -49,6 +54,9 @@ export default function Applications() {
       setToastVariant("error")
       setToast(err.message)
       setTimeout(() => setToast(""), 3000)
+    } finally {
+      setShortlisting(false)
+      setPendingShortlist(null)
     }
   }
 
@@ -156,7 +164,7 @@ export default function Applications() {
                       {application.status === "pending" && (
                         <Button
                           variant="ghost"
-                          onClick={() => shortlist(application._id)}
+                          onClick={() => setPendingShortlist(application)}
                         >
                           Présélectionner
                         </Button>
@@ -174,6 +182,27 @@ export default function Applications() {
           text="Les candidatures apparaîtront ici dès qu'un étudiant postulera."
         />
       )}
+      <Modal
+        open={Boolean(pendingShortlist)}
+        onClose={() => setPendingShortlist(null)}
+        title="Présélectionner ce candidat ?"
+      >
+        <p className="text-sm text-[var(--olive-muted)]">
+          {pendingShortlist?.student?.fullName} verra le statut « Présélectionnée »
+          dans son espace et sera notifié.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" onClick={() => setPendingShortlist(null)}>
+            Annuler
+          </Button>
+          <Button
+            loading={shortlisting}
+            onClick={() => shortlist(pendingShortlist._id)}
+          >
+            Présélectionner
+          </Button>
+        </div>
+      </Modal>
       <Toast message={toast} variant={toastVariant} />
     </div>
   )

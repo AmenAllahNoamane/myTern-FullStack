@@ -67,6 +67,12 @@ const STATUS_ACTIONS = {
       label: "Présélectionner",
       variant: "primary",
       icon: Star,
+      // US26 : confirmation demandée avant la présélection.
+      confirm: {
+        title: "Présélectionner ce candidat ?",
+        text: "Le candidat verra le statut « Présélectionnée » dans son espace et sera notifié.",
+        button: "Présélectionner",
+      },
     },
 
     {
@@ -159,6 +165,12 @@ const STATUS_ACTIONS = {
       label: "Présélectionner",
       variant: "primary",
       icon: Star,
+      // US26 : confirmation demandée avant la présélection.
+      confirm: {
+        title: "Présélectionner ce candidat ?",
+        text: "Le candidat verra le statut « Présélectionnée » dans son espace et sera notifié.",
+        button: "Présélectionner",
+      },
     },
 
     {
