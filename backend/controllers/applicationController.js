@@ -71,6 +71,14 @@ const createApplication = async (req, res, next) => {
       });
     }
 
+    // US13 : une seule candidature par offre. Vérifiée avant tout envoi de
+    // fichier ; l'index unique reste la garantie en cas de double clic.
+    if (await Application.exists({ student: req.user.id, internship: internship._id })) {
+      return res.status(409).json({
+        message: "Vous avez déjà postulé à cette offre.",
+      });
+    }
+
     // Anciennes offres sans réglage : lettre facultative.
     const letterRule = internship.coverLetter || "optional";
 
