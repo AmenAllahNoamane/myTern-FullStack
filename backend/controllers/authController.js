@@ -44,7 +44,31 @@ const register = async (req, res, next) => {
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    // US01 : mêmes règles que l'interface, vérifiées aussi côté API.
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const name = String(fullName).trim();
+
+    if (name.length < 2 || name.length > 100) {
+      return res.status(400).json({
+        message: "Le nom complet doit contenir entre 2 et 100 caractères.",
+      });
+    }
+
+    if (normalizedEmail.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Veuillez saisir une adresse email valide.",
+      });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < PASSWORD_MIN_LENGTH ||
+      password.length > PASSWORD_MAX_LENGTH
+    ) {
+      return res.status(400).json({
+        message: `Le mot de passe doit contenir entre ${PASSWORD_MIN_LENGTH} et ${PASSWORD_MAX_LENGTH} caractères.`,
+      });
+    }
 
     const existingUser = await User.findOne({ email: normalizedEmail });
 
@@ -55,7 +79,7 @@ const register = async (req, res, next) => {
     }
 
     const userData = {
-      fullName,
+      fullName: name,
       email: normalizedEmail,
       password,
       role,
@@ -155,12 +179,15 @@ const login = async (req, res, next) => {
 };
 
 // POST /api/auth/logout
-const logout = (req, res) => {
-  // Avec un JWT sans état, la déconnexion consiste à supprimer
-  // le token côté client. Le token expire également après 24 heures.
-  return res.status(200).json({
-    message: "Déconnexion effectuée. Supprimez le token côté client.",
-  });
+// US02 : la déconnexion termine la session côté serveur. Les jetons émis
+// avant cette date sont refusés par le middleware d'authentification.
+const logout = async (req, res, next) => {
+  try {
+    await User.updateOne({ _id: req.user.id }, { $set: { sessionsRevokedAt: new Date() } });
+    return res.status(200).json({ message: "Déconnexion effectuée." });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // POST /api/auth/forgot-password
