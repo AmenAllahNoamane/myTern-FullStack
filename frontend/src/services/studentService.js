@@ -24,3 +24,8 @@ export async function uploadAvatar(file) {
 export async function getProfileCvUrl() {
   return api.get("/profile/cv")
 }
+
+// US06 : relance l'analyse du CV de profil par le cv-service.
+export async function reanalyzeCv() {
+  return api.post("/cv/reanalyze")
+}

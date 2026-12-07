@@ -7,6 +7,7 @@ const upload = require("../middleware/uploadMiddleware");
 
 const {
   uploadMyCv,
+  reanalyzeMyCv,
 } = require("../controllers/cvController");
 
 router.post(
@@ -16,5 +17,7 @@ router.post(
   upload.single("cv"),
   uploadMyCv
 );
+
+router.post("/reanalyze", protect, authorize("student"), reanalyzeMyCv);
 
 module.exports = router;

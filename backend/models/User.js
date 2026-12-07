@@ -61,6 +61,33 @@ const studentProfileSchema = new mongoose.Schema(
     fieldOfStudy: { type: String, trim: true, maxlength: 120, default: "" },
     linkedinUrl: { type: String, trim: true, maxlength: 200, default: "" },
     bio: { type: String, trim: true, maxlength: 600, default: "" },
+
+    // --- Analyse du CV par le cv-service (US28 / US06) ---
+    // `skills` reste la liste utilisée partout (profil, matching, entreprise).
+    // Les compétences extraites y sont fusionnées sans écraser les ajouts
+    // manuels ; celles que l'étudiant a supprimées sont mémorisées dans
+    // `dismissedSkills` (formes normalisées) pour ne pas revenir à la
+    // réanalyse suivante.
+    extractedSkills: { type: [String], default: [] },
+    unknownSkills: { type: [String], default: [] },
+    dismissedSkills: { type: [String], default: [] },
+    // Texte extrait du CV : jamais renvoyé au client (voir toJSON).
+    cvText: { type: String, default: "" },
+    cvDomain: { type: String, trim: true, default: "" },
+    cvCity: { type: String, trim: true, default: "" },
+    cvEducation: { type: String, trim: true, default: "" },
+    analysisStatus: {
+      type: String,
+      enum: ["none", "pending", "done", "failed"],
+      default: "none",
+    },
+    analysisSource: {
+      type: String,
+      enum: ["", "llm", "dictionary"],
+      default: "",
+    },
+    analysisMessage: { type: String, trim: true, default: "" },
+    analyzedAt: { type: Date, default: null },
   },
   { _id: false }
 );
@@ -181,6 +208,7 @@ const userSchema = new mongoose.Schema(
         delete ret.password;
         delete ret.passwordResetTokenHash;
         delete ret.passwordResetExpires;
+        if (ret.studentProfile) delete ret.studentProfile.cvText;
         return ret;
       },
     },

@@ -12,7 +12,6 @@ import {
   Upload,
   UserRound,
 } from "lucide-react"
-import Badge from "../../components/common/Badge"
 import { formatDate } from "../../utils/helpers"
 import {
   getProfile,
@@ -20,6 +19,7 @@ import {
   updateProfile,
   uploadAvatar,
   uploadCv,
+  reanalyzeCv,
 } from "../../services/studentService"
 import useAuth from "../../hooks/useAuth"
 import PageHeader from "../../components/common/PageHeader"
@@ -29,6 +29,7 @@ import Input from "../../components/common/Input"
 import Avatar from "../../components/common/Avatar"
 import Skeleton from "../../components/common/Skeleton"
 import Toast from "../../components/common/Toast"
+import SkillsEditor from "../../components/profile/SkillsEditor"
 import RecommendationsSection from "../../components/recommendations/RecommendationsSection"
 
 const studyLevels = [
@@ -54,7 +55,6 @@ const emptyForm = {
   fieldOfStudy: "",
   linkedinUrl: "",
   bio: "",
-  skills: "",
 }
 
 // Profil API -> valeurs du formulaire.
@@ -71,7 +71,6 @@ const toForm = (profile) => {
     fieldOfStudy: details.fieldOfStudy || "",
     linkedinUrl: details.linkedinUrl || "",
     bio: details.bio || "",
-    skills: (details.skills || []).join(", "),
   }
 }
 
@@ -89,7 +88,6 @@ const completionFields = [
   "fieldOfStudy",
   "linkedinUrl",
   "bio",
-  "skills",
 ]
 
 function InfoItem({ label, children, wide = false }) {
@@ -132,6 +130,7 @@ export default function Profile() {
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [cvBusy, setCvBusy] = useState(false)
   const [cvError, setCvError] = useState("")
+  const [reanalyzing, setReanalyzing] = useState(false)
   const [toast, setToast] = useState({ message: "", variant: "success" })
 
   const notify = (message, variant = "success") => {
@@ -169,13 +168,7 @@ export default function Profile() {
     setSaving(true)
     setFormError("")
     try {
-      const response = await updateProfile({
-        ...form,
-        skills: form.skills
-          .split(",")
-          .map((skill) => skill.trim())
-          .filter(Boolean),
-      })
+      const response = await updateProfile(form)
       setProfile(response.profile)
       setForm(toForm(response.profile))
       updateUser({ fullName: response.profile.fullName })
@@ -227,13 +220,52 @@ export default function Profile() {
       const response = await uploadCv(file)
       setProfile((current) => ({
         ...current,
-        studentProfile: { ...current.studentProfile, currentCv: response.cv },
+        studentProfile: {
+          ...current.studentProfile,
+          ...(response.analysis || {}),
+          currentCv: response.cv,
+        },
       }))
-      notify(response.message)
+      notify(
+        response.message,
+        response.analysis?.analysisStatus === "failed" ? "error" : "success",
+      )
     } catch (err) {
       setCvError(err.message)
     } finally {
       setCvBusy(false)
+    }
+  }
+
+  // US06 : la liste des compétences est enregistrée à chaque modification.
+  const saveSkills = async (skills) => {
+    try {
+      const response = await updateProfile({ skills })
+      setProfile((current) => ({
+        ...current,
+        studentProfile: response.profile.studentProfile,
+      }))
+    } catch (err) {
+      notify(err.message, "error")
+    }
+  }
+
+  const handleReanalyze = async () => {
+    setReanalyzing(true)
+    try {
+      const response = await reanalyzeCv()
+      setProfile((current) => ({
+        ...current,
+        studentProfile: { ...current.studentProfile, ...response.analysis },
+      }))
+      notify(
+        response.message,
+        response.analysis?.analysisStatus === "done" ? "success" : "error",
+      )
+    } catch (err) {
+      notify(err.message, "error")
+    } finally {
+      setReanalyzing(false)
     }
   }
 
@@ -263,9 +295,11 @@ export default function Profile() {
 
   const cv = profile.studentProfile?.currentCv
   const saved = toForm(profile)
-  const filled = completionFields.filter((field) => saved[field]).length
-  const completion = Math.round((filled / completionFields.length) * 100)
   const skills = profile.studentProfile?.skills || []
+  const filled =
+    completionFields.filter((field) => saved[field]).length +
+    (skills.length > 0 ? 1 : 0)
+  const completion = Math.round((filled / (completionFields.length + 1)) * 100)
 
   const cancelEdit = () => {
     setForm(saved)
@@ -281,6 +315,7 @@ export default function Profile() {
         description="Tenez vos informations à jour : les entreprises les consultent avec vos candidatures."
       />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-6">
         <form onSubmit={save}>
           <Card>
             <div className="mb-8 flex flex-col items-center gap-5 sm:flex-row">
@@ -393,17 +428,6 @@ export default function Profile() {
                       </a>
                     )}
                   </InfoItem>
-                  <InfoItem label="Compétences" wide>
-                    {skills.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {skills.map((skill) => (
-                          <Badge key={skill} variant="neutral">
-                            {skill}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </InfoItem>
                   <InfoItem label="À propos de moi" wide>
                     {saved.bio && (
                       <p className="mb-0 whitespace-pre-line font-normal leading-relaxed">
@@ -512,13 +536,6 @@ export default function Profile() {
                     value={form.linkedinUrl}
                     onChange={set("linkedinUrl")}
                   />
-                  <Input
-                    label="Compétences (séparées par des virgules)"
-                    placeholder="React, Node.js, SQL"
-                    className="sm:col-span-2"
-                    value={form.skills}
-                    onChange={set("skills")}
-                  />
                   <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
                     À propos de moi
                     <textarea
@@ -561,6 +578,14 @@ export default function Profile() {
             )}
           </Card>
         </form>
+        <SkillsEditor
+          details={profile.studentProfile}
+          hasCv={Boolean(cv)}
+          onSave={saveSkills}
+          onReanalyze={handleReanalyze}
+          reanalyzing={reanalyzing}
+        />
+        </div>
 
         <Card>
           <div className="mb-4 flex items-center justify-between">
@@ -599,7 +624,7 @@ export default function Profile() {
           <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--figue)] px-4 py-3 text-sm font-bold text-[var(--papier)]">
             <Upload size={17} />
             {cvBusy
-              ? "Envoi en cours…"
+              ? "Envoi et analyse en cours…"
               : cv
                 ? "Remplacer le CV"
                 : "Déposer mon CV"}

@@ -5,6 +5,12 @@ const {
   createSignedUrl,
   deleteFile,
 } = require("../utils/storage");
+const { uniqueSkills, skillKey } = require("../utils/skills");
+const {
+  MAX_SKILLS,
+  updateDismissed,
+  serializeAnalysis,
+} = require("../services/skillAnalysis");
 
 // Lien de la photo valable 24 h (durée de vie du token).
 const AVATAR_URL_TTL = 60 * 60 * 24;
@@ -61,6 +67,8 @@ const serializeProfile = async (user) => {
             uploadedAt: cv.uploadedAt,
           }
         : null,
+      // Résultat de l'analyse du CV (US28), sans le texte brut du CV.
+      ...serializeAnalysis(profile),
     },
   };
 };
@@ -143,9 +151,23 @@ const updateMyProfile = async (req, res, next) => {
       const list = Array.isArray(body.skills)
         ? body.skills
         : String(body.skills).split(",");
-      user.studentProfile.skills = [
-        ...new Set(list.map((skill) => String(skill).trim()).filter(Boolean)),
-      ].slice(0, 30);
+      // US06 : doublons retirés sur la forme normalisée (« nodejs » = « Node.js »).
+      const previous = user.studentProfile.skills || [];
+      const next = uniqueSkills(
+        list.map((skill) => String(skill).trim().slice(0, 60)).filter(Boolean),
+        MAX_SKILLS
+      );
+      user.studentProfile.dismissedSkills = updateDismissed(
+        user.studentProfile,
+        previous,
+        next
+      );
+      user.studentProfile.skills = next;
+      // Une suggestion ajoutée n'est plus proposée.
+      const nextKeys = new Set(next.map(skillKey));
+      user.studentProfile.unknownSkills = (user.studentProfile.unknownSkills || []).filter(
+        (skill) => !nextKeys.has(skillKey(skill))
+      );
     }
 
     await user.save();

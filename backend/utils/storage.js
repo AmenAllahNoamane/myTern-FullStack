@@ -68,6 +68,19 @@ const deleteFile = async (storagePath) => {
   }
 };
 
+// Télécharge un fichier privé (ex. : CV à réanalyser) sous forme de Buffer.
+const downloadFile = async (storagePath) => {
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .download(storagePath);
+
+  if (error || !data) {
+    throw new Error(`Téléchargement impossible : ${error?.message || "fichier vide"}`);
+  }
+
+  return Buffer.from(await data.arrayBuffer());
+};
+
 const isPdf = (buffer) => {
   return (
     Buffer.isBuffer(buffer) &&
@@ -100,5 +113,6 @@ module.exports = {
   detectImageType,
   createSignedUrl,
   deleteFile,
+  downloadFile,
   isPdf,
 };
