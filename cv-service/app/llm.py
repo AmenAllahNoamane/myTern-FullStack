@@ -96,7 +96,23 @@ def _chat_json(system: str, user: str, schema_name: str, schema: dict, model_cls
 
     client = _client(settings.groq_api_key, settings.groq_timeout)
     try:
-        response = client.chat.completions.create(**kwargs)
+        try:
+            response = client.chat.completions.create(**kwargs)
+        except APIStatusError as exc:
+            # Groq renvoie parfois 400 quand la sortie du modèle ne respecte pas le schéma
+            # JSON strict (json_validate_failed) : un second essai suffit le plus souvent.
+            if exc.status_code != 400:
+                raise
+            logger.info("Groq : réponse 400, nouvel essai")
+            required = ", ".join(schema.get("required", []))
+            kwargs["messages"] = [
+                *kwargs["messages"],
+                {
+                    "role": "user",
+                    "content": f"Rappel : l'objet JSON doit contenir TOUTES ces clés : {required}.",
+                },
+            ]
+            response = client.chat.completions.create(**kwargs)
     except APITimeoutError as exc:
         raise LLMTimeoutError(f"Groq n'a pas répondu en {settings.groq_timeout:.0f} s.") from exc
     except APIStatusError as exc:
@@ -156,6 +172,11 @@ def summarize_candidate(
         "« probable » ou « transférable ».\n"
         "- Dans resume, une compétence MANQUANTE ne peut apparaître que comme un point à acquérir.\n"
         "- Ne prétends pas que l'offre demande quelque chose qui n'est pas dans sa description.\n"
+        "- Tu ne fais que REFORMULER ce qui est écrit dans le CV. N'affirme jamais une action ou une "
+        "expérience qui n'y figure pas explicitement : pas de « a déployé », « a conçu », « a dirigé », "
+        "« a mis en place », « en production », « solide expérience », etc. si le CV ne le dit pas. "
+        "Une compétence seulement listée dans le CV s'écrit « le CV mentionne X », jamais "
+        "« a utilisé X pour… ».\n"
         "- Les coordonnées du CV ont été remplacées par [EMAIL], [TELEPHONE] et [LIEN] ; ignore-les.\n"
         "- Écris en français. Ne commente ni l'âge, ni le genre, ni l'origine, ni la photo du candidat."
     )

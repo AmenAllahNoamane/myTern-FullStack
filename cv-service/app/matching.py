@@ -85,3 +85,64 @@ def keep_supported_points(
         else:
             kept.append(point)
     return kept, removed
+
+
+# --- Affirmations non écrites dans le CV (US32) ---------------------------------------------
+# Une phrase du résumé qui prête au candidat une action (« a déployé », « a conçu »…) ou un
+# niveau d'expérience (« solide expérience ») est retirée si le CV ne contient pas lui-même
+# cette action. Les motifs portent sur le texte normalisé (minuscules, sans accents).
+CLAIM_PATTERNS: dict[str, str] = {
+    "déployer": r"\bdeploi|\bdeploy",
+    "concevoir": r"\bconcu(e|s|es)?\b|\bconcevoir\b|\bconception\b|\bconcoit\b",
+    "développer": r"\bdevelopp",
+    "réaliser": r"\brealis",
+    "mettre en place": r"\b(mis|mise|mises|mettre|met) en place\b",
+    "créer": r"\bcre(e|ee|es|ees|er|ait|ation)\b",
+    "implémenter": r"\bimplement",
+    "construire": r"\bconstrui|\bconstruct",
+    "optimiser": r"\boptimi",
+    "automatiser": r"\bautomatis",
+    "intégrer": r"\bintegr",
+    "migrer": r"\bmigr",
+    "livrer": r"\blivr(e|ee|es|er|aison)\b",
+    "lancer": r"\blance(e|es)?\b|\blancement\b",
+    "publier": r"\bpubli(e|ee|es|er|cation)\b",
+    "diriger": r"\bdirig|\bpilot|\bencadr|\bmanag",
+    "gérer": r"\bger(e|ee|es|er|ait)\b|\bgestion\b",
+    "contribuer": r"\bcontribu",
+    "participer": r"\bparticip",
+    "travailler en production": r"\ben production\b|\bproduction\b",
+    "niveau d'expérience": r"\bsolide|\bapprofondi|\bconfirme|\bexpert|\bavance(e|s|es)?\b|\bchevronne",
+    "utiliser pour": r"\butilis",
+    "appliquer": r"\bappliqu",
+    "conteneuriser": r"\bconteneuris",
+    "expérience": r"\bexperience",
+}
+
+# Affirmations acceptées si le CV contient une preuve proche (pas forcément le même mot).
+CLAIM_EVIDENCE: dict[str, str] = {
+    "expérience": r"\bexperience|\bstage|\bprojet|\balternance|\bemploi|\bposte\b",
+}
+
+
+def unsupported_claims(text: str, cv_text: str) -> list[str]:
+    """Actions ou niveaux affirmés dans `text` mais absents du CV."""
+    text_norm, cv_norm = normalize(text), normalize(cv_text)
+    return [
+        name
+        for name, pattern in CLAIM_PATTERNS.items()
+        if re.search(pattern, text_norm)
+        and not re.search(CLAIM_EVIDENCE.get(name, pattern), cv_norm)
+    ]
+
+
+def keep_factual(sentences: list[str], cv_text: str) -> tuple[list[str], list[str]]:
+    """Sépare les phrases fidèles au CV de celles qui affirment une action non écrite."""
+    kept, removed = [], []
+    for sentence in sentences:
+        (removed if unsupported_claims(sentence, cv_text) else kept).append(sentence)
+    return kept, removed
+
+
+def split_sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text.strip()) if part.strip()]

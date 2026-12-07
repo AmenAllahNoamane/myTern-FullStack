@@ -17,7 +17,7 @@ from .fallback import (
     resolve_city,
     without_certifications,
 )
-from .matching import compare_skills, keep_supported_points
+from .matching import compare_skills, keep_factual, keep_supported_points, split_sentences
 from .pdf_text import InvalidPdfError, extract_text
 from .privacy import redact_contacts
 from .schemas import AnalyzeResponse, HealthResponse, SummarizeRequest, SummarizeResponse
@@ -122,6 +122,17 @@ def analyze(file: UploadFile = File(..., description="CV au format PDF")):
     )
 
 
+def _factual_resume(comparison) -> str:
+    """Résumé de secours, sans LLM, quand toutes ses phrases ont été retirées."""
+    parts = []
+    if comparison.acquises:
+        parts.append(f"Le CV mentionne {len(comparison.acquises)} compétence(s) demandée(s) : "
+                     f"{', '.join(comparison.acquises)}.")
+    if comparison.manquantes:
+        parts.append(f"À acquérir pour cette offre : {', '.join(comparison.manquantes)}.")
+    return " ".join(parts) or "Le CV ne mentionne pas les compétences précisées par l'offre."
+
+
 @app.post("/summarize", response_model=SummarizeResponse)
 def summarize(payload: SummarizeRequest):
     start = time.perf_counter()
@@ -157,16 +168,26 @@ def summarize(payload: SummarizeRequest):
     points, removed = keep_supported_points(summary.points_forts, dictionary, comparison)
     if removed:
         logger.info("Résumé : %d point(s) fort(s) retiré(s) car non justifiés par le CV", len(removed))
+    # 4. Aucune action ni expérience non écrite dans le CV (« a déployé », « a conçu »,
+    #    « solide expérience ») : le LLM ne doit que reformuler le CV.
+    points, invented = keep_factual(points, cv_text)
+    resume_sentences, invented_resume = keep_factual(split_sentences(summary.resume), cv_text)
+    if invented or invented_resume:
+        logger.info(
+            "Résumé : %d phrase(s) retirée(s) car elles affirment une action absente du CV",
+            len(invented) + len(invented_resume),
+        )
     # Au moins 2 points forts : si le filtre en a trop retiré, on complète par un point factuel.
     if len(points) < 2 and comparison.acquises:
         points.append(f"Compétences demandées présentes dans le CV : {', '.join(comparison.acquises)}.")
+    resume = " ".join(resume_sentences) or _factual_resume(comparison)
 
     return SummarizeResponse(
         points_forts=points[:4],
         manques=list(comparison.manquantes),
         acquises=comparison.acquises,
         manquantes=comparison.manquantes,
-        resume=summary.resume.strip(),
+        resume=resume,
         model=settings.groq_model,
         processing_ms=_elapsed_ms(start),
     )
