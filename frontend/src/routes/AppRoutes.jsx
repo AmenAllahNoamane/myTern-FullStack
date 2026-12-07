@@ -77,6 +77,10 @@ export const router = createBrowserRouter([
             lazy: lazy(() => import("../pages/student/Favorites")),
           },
           {
+            path: "competences",
+            lazy: lazy(() => import("../pages/student/SkillTrends")),
+          },
+          {
             path: "notifications",
             lazy: lazy(() => import("../pages/shared/Notifications")),
           },

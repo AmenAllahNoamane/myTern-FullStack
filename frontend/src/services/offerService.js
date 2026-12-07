@@ -32,3 +32,8 @@ export async function generateOfferDescription(fields) {
   const response = await api.post("/internships/generate-description", fields)
   return response.description
 }
+
+// US34 : compétences les plus demandées (filtres domaine et ville).
+export async function getSkillInsights(filters = {}) {
+  return api.get("/insights/skills", filters)
+}

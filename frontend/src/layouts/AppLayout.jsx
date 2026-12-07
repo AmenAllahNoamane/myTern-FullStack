@@ -11,6 +11,7 @@ import {
   UserRound,
   UsersRound,
   X,
+  ChartColumnBig,
 } from "lucide-react"
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router"
 import useAuth from "../hooks/useAuth"
@@ -30,6 +31,7 @@ const navIcons = {
   "Mes stagiaires": GraduationCap,
   Profil: UserRound,
   "Profil et CV": UserRound,
+  "Compétences demandées": ChartColumnBig,
 }
 
 export default function AppLayout({ role, nav }) {

@@ -21,6 +21,7 @@ export const STUDENT_NAV = [
   ["Offres", "/etudiant/offres"],
   ["Favoris", "/etudiant/favoris"],
   ["Candidatures", "/etudiant/candidatures"],
+  ["Compétences demandées", "/etudiant/competences"],
   ["Profil et CV", "/etudiant/profil"],
 ]
 export const COMPANY_NAV = [

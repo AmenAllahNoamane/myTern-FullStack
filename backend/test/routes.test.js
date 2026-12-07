@@ -124,3 +124,9 @@ test("le résumé IA d'un candidat est réservé aux entreprises", async () => {
   const token = tokenFor("student");
   assert.equal((await call(`/applications/${id}/summary`, { method: "POST", token })).status, 403);
 });
+
+test("les statistiques de compétences sont réservées aux étudiants", async () => {
+  assert.equal((await call("/insights/skills")).status, 401);
+  const token = tokenFor("company");
+  assert.equal((await call("/insights/skills", { token })).status, 403);
+});
