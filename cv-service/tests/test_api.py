@@ -126,7 +126,7 @@ def test_column_cv_llm_mode_masks_contacts_and_keeps_skills(monkeypatch):
 
     # Texte envoyé au LLM : coordonnées masquées, dates conservées.
     llm_text = sent["text"]
-    for secret in ["yassine.gharbi@gmail.com", "345 678", "linkedin.com", "github.com"]:
+    for secret in ["candidat@example.com", "000 000", "linkedin.com", "github.com"]:
         assert secret not in llm_text
     for token in ["[EMAIL]", "[TELEPHONE]", "[LIEN]"]:
         assert token in llm_text
@@ -134,8 +134,8 @@ def test_column_cv_llm_mode_masks_contacts_and_keeps_skills(monkeypatch):
     assert "GitHub" in llm_text  # la compétence citée reste visible
 
     # Texte renvoyé au backend : intact.
-    assert "yassine.gharbi@gmail.com" in body["text"]
-    assert "+216 22 345 678" in body["text"]
+    assert "candidat@example.com" in body["text"]
+    assert "+216 00 000 000" in body["text"]
 
     assert body["source"] == "llm"
     for skill in COLUMN_SKILLS:
@@ -147,7 +147,7 @@ def test_column_cv_llm_mode_masks_contacts_and_keeps_skills(monkeypatch):
 
 
 def test_profile_link_alone_is_not_a_skill():
-    lines = SAMPLE_CV_LINES[:-3] + ["Projets sur github.com/sarra et linkedin.com/in/sarra"]
+    lines = SAMPLE_CV_LINES[:-3] + ["Projets sur github.com/exemple-candidat et linkedin.com/in/exemple-candidat"]
     body = post_pdf(make_pdf(lines)).json()
     assert "github" not in body["skills"]
 
@@ -160,9 +160,9 @@ def test_summarize_masks_contacts(monkeypatch):
         return llm.CandidateSummary(points_forts=["React"], resume="Profil web.")
 
     monkeypatch.setattr(llm, "summarize_candidate", fake_summary)
-    payload = dict(SUMMARY_PAYLOAD, cv_text=SUMMARY_PAYLOAD["cv_text"] + " sarra@gmail.com 22 345 678")
+    payload = dict(SUMMARY_PAYLOAD, cv_text=SUMMARY_PAYLOAD["cv_text"] + " sarra@example.com 00 000 000")
     assert client.post("/summarize", json=payload).status_code == 200
-    assert "sarra@gmail.com" not in sent["cv"] and "[EMAIL]" in sent["cv"]
+    assert "sarra@example.com" not in sent["cv"] and "[EMAIL]" in sent["cv"]
     assert "[TELEPHONE]" in sent["cv"]
 
 

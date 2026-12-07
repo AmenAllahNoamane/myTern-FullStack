@@ -22,4 +22,5 @@ __pycache__/
 
 # Playwright
 frontend/test-results/
-frontend/playwright-report/
+playwright-report/
+coverage/

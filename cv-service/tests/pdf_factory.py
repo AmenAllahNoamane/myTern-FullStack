@@ -36,7 +36,7 @@ def make_pdf(lines: list[str]) -> bytes:
 # CV en deux colonnes tel que pdfplumber le restitue : les lignes des deux colonnes se mélangent.
 COLUMN_CV_LINES = [
     "Yassine Gharbi                              Étudiant ingénieur",
-    "yassine.gharbi@gmail.com | +216 22 345 678 | linkedin.com/in/yassine-gharbi | github.com/ygharbi",
+    "candidat@example.com | +216 00 000 000 | linkedin.com/in/exemple-candidat | github.com/exemple-candidat",
     "COMPÉTENCES                                 FORMATION",
     "TypeScript, Angular, Vue.js                 Licence en informatique - FST",
     "Prisma, JWT, GitHub                         2021 - 2024",
