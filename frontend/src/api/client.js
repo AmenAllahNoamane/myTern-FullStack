@@ -46,20 +46,42 @@ async function request(path, options = {}) {
 
   let response;
 
-  try {
-    response = await fetch(buildUrl(path, options.query), {
-      method: options.method || "GET",
-      headers,
-      body: options.body
-        ? isFormData
-          ? options.body
-          : JSON.stringify(options.body)
-        : undefined,
-    });
-  } catch {
-    throw new Error(
-      "Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez."
+  // Mode démo (VITE_USE_MOCK=true) : API simulée dans le navigateur, sans
+  // backend ni base de données. Utilisé par les tests Playwright.
+  if (import.meta.env.VITE_USE_MOCK === "true") {
+    const { handleMockRequest } = await import("./mock/server.js");
+    const query = Object.fromEntries(
+      Object.entries(options.query || {})
+        .filter(([, value]) => value !== "" && value !== undefined && value !== null)
+        .map(([key, value]) => [key, String(value)])
     );
+    const result = await handleMockRequest({
+      method: options.method || "GET",
+      path: `/api${path}`,
+      body: options.body,
+      query,
+      headers,
+    });
+    response = new Response(JSON.stringify(result.body), {
+      status: result.status,
+      headers: { "Content-Type": "application/json" },
+    });
+  } else {
+    try {
+      response = await fetch(buildUrl(path, options.query), {
+        method: options.method || "GET",
+        headers,
+        body: options.body
+          ? isFormData
+            ? options.body
+            : JSON.stringify(options.body)
+          : undefined,
+      });
+    } catch {
+      throw new Error(
+        "Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez."
+      );
+    }
   }
 
   // Lire la réponse JSON du backend

@@ -38,7 +38,7 @@ export async function validatePdf(file, { requiredMessage }) {
     file.type !== "application/pdf" ||
     !name.toLowerCase().endsWith(".pdf")
   ) {
-    return { status: 500, message: "Une erreur interne est survenue." }
+    return { status: 400, message: "Seuls les fichiers PDF sont autorisés." }
   }
   const signature = new TextDecoder().decode(
     await file.slice(0, 5).arrayBuffer(),

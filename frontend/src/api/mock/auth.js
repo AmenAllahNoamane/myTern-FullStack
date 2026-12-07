@@ -1,4 +1,4 @@
-import { getDb } from "./db"
+import { getDb } from "./db.js"
 
 const encode = (value) =>
   btoa(unescape(encodeURIComponent(JSON.stringify(value))))

@@ -12,6 +12,17 @@ import {
   storeFile,
   validatePdf,
 } from "./files"
+import {
+  analysisFields,
+  analysisMessage,
+  analyzeProfileCv,
+  computeMatch,
+  notifyNewApplication,
+  notifyNewOffer,
+  notifyStatus,
+  routeV2,
+  withMatch,
+} from "./v2"
 
 const json = (status, body) => ({ status, body })
 const message = (status, value) => json(status, { message: value })
@@ -251,7 +262,10 @@ function listInternships(query, headers) {
   const start = (currentPage - 1) * pageSize
   const internships = filtered.slice(start, start + pageSize).map((item) => {
     const company = db.users.find((user) => user._id === item.company)
-    return { ...clone(item), company: companySummary(company) }
+    return withMatch(
+      { ...clone(item), company: companySummary(company) },
+      auth.user.studentProfile || {},
+    )
   })
 
   return json(200, {
@@ -369,6 +383,7 @@ function createInternship(body = {}, headers) {
   }
   getDb().internships.push(internship)
   saveDb()
+  notifyNewOffer(internship)
   return json(201, {
     message: "Offre publiée avec succès.",
     internship: clone(internship),
@@ -476,11 +491,12 @@ function getInternship(id, headers) {
     return message(404, "Cette offre n'est plus disponible.")
   }
   const company = db.users.find((user) => user._id === internship.company)
+  const detail = { ...clone(internship), company: companySummary(company) }
   return json(200, {
-    internship: {
-      ...clone(internship),
-      company: companySummary(company),
-    },
+    internship:
+      auth.user.role === "student"
+        ? withMatch(detail, auth.user.studentProfile || {})
+        : detail,
   })
 }
 
@@ -502,17 +518,22 @@ async function uploadProfileCv(body, headers) {
     size: file.size,
     uploadedAt,
   }
-  auth.user.studentProfile.currentCv = metadata
+  const profile = auth.user.studentProfile
+  profile.currentCv = metadata
   auth.user.updatedAt = uploadedAt
   storeFile(storagePath, file)
+  // US28 : analyse du texte du CV (mode démo : compétences connues).
+  profile.cvText = (await file.text()).slice(0, 20000)
+  const status = analyzeProfileCv(profile)
   saveDb()
   return json(200, {
-    message: "CV enregistré avec succès.",
+    message: analysisMessage(status),
     cv: {
       originalName: metadata.originalName,
       size: metadata.size,
       uploadedAt,
     },
+    analysis: { ...analysisFields(profile), skills: profile.skills || [] },
   })
 }
 
@@ -549,6 +570,7 @@ function serializeProfile(user) {
       ...fields,
       birthDate: profile.birthDate || null,
       skills: clone(profile.skills || []),
+      ...analysisFields(profile),
       currentCv: cv
         ? {
             originalName: cv.originalName,
@@ -760,6 +782,7 @@ async function createApplication(body, headers) {
   }
   db.applications.push(application)
   saveDb()
+  notifyNewApplication(application)
   return json(201, {
     message: "Candidature envoyée avec succès.",
     application: clone(application),
@@ -821,6 +844,7 @@ function listCompanyApplications(query, headers) {
       )
       return {
         ...clone(item),
+        match: computeMatch(student.studentProfile || {}, internship),
         student: {
           _id: student._id,
           fullName: student.fullName,
@@ -912,6 +936,7 @@ function preselectApplication(id, headers) {
     changedBy: auth.user._id,
   })
   saveDb()
+  notifyStatus(application)
   return json(200, {
     message: "Candidat présélectionné avec succès.",
     application: clone(application),
@@ -1007,6 +1032,8 @@ async function route({ method, path, body, query, headers }) {
   if (method === "PATCH" && preselectMatch) {
     return preselectApplication(preselectMatch[1], headers)
   }
+  const v2 = routeV2({ method, path, body, query, headers }, { companySummary })
+  if (v2) return v2
   return message(404, "Route introuvable.")
 }
 
@@ -1068,6 +1095,7 @@ export function updateApplicationStatusMock(id, body = {}, headers) {
     changedBy: auth.user._id,
   })
   saveDb()
+  notifyStatus(application)
   return json(200, {
     message: STATUS_MESSAGES[next],
     application: clone(application),

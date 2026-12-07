@@ -1,4 +1,4 @@
-import { createSeed } from "./seed"
+import { createSeed } from "./seed.js"
 
 const STORAGE_KEY = "mytern_mock_db"
 
@@ -25,6 +25,13 @@ function persist(db) {
 
 let database = readStoredDb() || createSeed()
 persist(database)
+
+// Plusieurs onglets ouverts : chacun reprend les écritures des autres.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY) database = readStoredDb() || database
+  })
+}
 
 export function getDb() {
   return database
