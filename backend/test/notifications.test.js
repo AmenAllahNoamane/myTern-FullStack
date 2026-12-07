@@ -49,16 +49,27 @@ test("changement de statut : l'étudiant est notifié", async () => {
   assert.match(created[0].message, /acceptée/);
 });
 
-test("nouvelle offre : tous les étudiants actifs sont notifiés", async () => {
-  const students = Array.from({ length: 3 }, () => ({ _id: objectId() }));
+test("US17 : nouvelle offre notifiée seulement aux étudiants concernés (domaine, ville ou compétences)", async () => {
+  const student = (studentProfile) => ({ _id: objectId(), studentProfile });
+  const bySkill = student({ skills: ["python"], city: "Sfax" });
+  const byCity = student({ skills: ["Figma"], city: "tunis" });
+  const byDomain = student({ skills: [], cvDomain: "IA", city: "Sousse" });
+  const unrelated = student({ skills: ["Figma"], city: "Sfax", cvDomain: "Design" });
+  const empty = student(undefined);
   let studentFilter;
   test.mock.method(User, "find", (filter) => {
     studentFilter = filter;
-    return query(students);
+    return query([bySkill, byCity, byDomain, unrelated, empty]);
   });
   const inserted = [];
   test.mock.method(Notification, "insertMany", async (docs) => inserted.push(...docs));
-  const internship = { _id: objectId(), title: "PFE IA", city: "Tunis" };
+  const internship = {
+    _id: objectId(),
+    title: "PFE IA",
+    city: "Tunis",
+    domain: "IA",
+    requiredSkills: ["Python", "TensorFlow"],
+  };
 
   const total = await notifyNewOffer({ internship, companyName: "Acme" });
 
@@ -66,10 +77,13 @@ test("nouvelle offre : tous les étudiants actifs sont notifiés", async () => {
   assert.deepEqual(studentFilter, { role: "student", isActive: true });
   assert.deepEqual(
     inserted.map((item) => item.recipient),
-    students.map((item) => item._id)
+    [bySkill._id, byCity._id, byDomain._id]
   );
   assert.equal(inserted[0].link, `/etudiant/offres/${internship._id}`);
   assert.equal(inserted[0].type, "new_offer");
+  assert.match(inserted[0].message, /Acme.*PFE IA.*Python.*Compatibilité : \d+ %/);
+  assert.match(inserted[1].message, /Tunis/);
+  assert.match(inserted[2].message, /domaine \(IA\)/);
 });
 
 test("une erreur de notification ne remonte jamais", async () => {
@@ -120,7 +134,9 @@ test("publication d'une offre : notification des étudiants en arrière-plan", a
   test.mock.method(User, "findById", () =>
     query({ companyProfile: { companyName: "Acme" } })
   );
-  test.mock.method(User, "find", () => query([{ _id: objectId() }]));
+  test.mock.method(User, "find", () =>
+    query([{ _id: objectId(), studentProfile: { city: "Tunis" } }])
+  );
   const inserted = [];
   test.mock.method(Notification, "insertMany", async (docs) => inserted.push(...docs));
 
